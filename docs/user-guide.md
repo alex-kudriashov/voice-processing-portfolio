@@ -49,7 +49,7 @@ node lab/rtp_diagnostics.mjs examples/synthetic/evs
 
 ## Оценка PESQ и DNSMOS
 
-Отдельный образ устанавливает PESQ и ONNX Runtime и загружает модель DNSMOS из закреплённой ревизии с проверкой SHA‑256. Расчёт выполняется на CPU и читает опубликованные WAV из `examples/`. Повторно запускать звонки для этой оценки не требуется.
+Отдельный образ устанавливает PESQ и ONNX Runtime и загружает модель DNSMOS из закреплённой ревизии с проверкой SHA‑256. Расчёт выполняется на CPU. По умолчанию он читает опубликованные WAV из `examples/synthetic/`. Повторно запускать звонки для этой оценки не требуется.
 
 ```powershell
 docker build --file lab/Dockerfile.metrics --tag voice-processing-metrics:local .
@@ -60,4 +60,4 @@ docker run --rm --network none `
 if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
 ```
 
-Форматы входных папок и параметры оценивания описаны в [методике](evaluation.md). [Зафиксированный отчёт](../examples/quality-metrics.json)
+Для оценки своей записи укажите `--dataset recorded` в аргументах скрипта. В каталоге `recorded/` должен лежать `reference.wav`, а в его подпапках `g711/`, `amr-wb/` и `evs/` — `received-bypass.wav` и `received-rnnoise.wav`. Если этот набор лежит отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Зафиксированный отчёт для синтетической речи](../examples/quality-metrics.json)

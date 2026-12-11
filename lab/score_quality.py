@@ -59,7 +59,7 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def evaluate(examples, model):
+def evaluate(examples, model, datasets):
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(str(model), sess_options=options,
@@ -70,7 +70,7 @@ def evaluate(examples, model):
                    'model_sha256': sha256(model)},
         'datasets': {},
     }
-    for dataset in ('synthetic', 'recorded'):
+    for dataset in datasets:
         folder = examples / dataset
         reference = folder / 'reference.wav'
         clean = read_pcm(reference, PESQ_RATE)
@@ -99,5 +99,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--examples-dir', type=Path, default=Path('examples'))
     parser.add_argument('--model', type=Path, default=DNSMOS_MODEL)
+    parser.add_argument('--dataset', action='append', choices=('synthetic', 'recorded'),
+                        help='Dataset to score (may be repeated, defaults to synthetic)')
     args = parser.parse_args()
-    print(json.dumps(evaluate(args.examples_dir, args.model), indent=2, allow_nan=False))
+    datasets = dict.fromkeys(args.dataset or ['synthetic'])
+    print(json.dumps(evaluate(args.examples_dir, args.model, datasets), indent=2, allow_nan=False))
