@@ -1,0 +1,5 @@
+/build/
+/Input/
+/received*.wav
+__pycache__/
+*.py[cod]
