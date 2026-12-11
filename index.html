@@ -72,7 +72,8 @@
       background: #f4f6f7;
     }
     .track.filtered { background: #eaf5ee; border-color: #d6e7dd; }
-    .track h4 { margin: 0; font-size: .875rem; font-weight: 650; color: var(--ink); }
+    .track.reference { background: white; border-color: var(--line); }
+    .track h3, .track h4 { margin: 0; font-size: .875rem; font-weight: 650; color: var(--ink); }
     audio { display: block; width: 100%; height: 2.5rem; }
 
     @media (max-width: 64rem) {
@@ -102,6 +103,10 @@
         <h2 id="synthetic-title">Синтетическая речь</h2>
         <p>Русская озвучка Microsoft Pavel</p>
       </header>
+      <div class="track reference">
+        <h3>До добавления шума</h3>
+        <audio controls preload="none" aria-label="Синтетическая речь до добавления шума" src="examples/synthetic/reference.wav"></audio>
+      </div>
       <article class="codec">
         <h3>G.711 PCMU</h3>
         <div class="pair">
@@ -148,6 +153,10 @@
         <h2 id="recorded-title">Живая речь</h2>
         <p>Запись автора проекта</p>
       </header>
+      <div class="track reference">
+        <h3>До добавления шума</h3>
+        <audio controls preload="none" aria-label="Живая речь до добавления шума" src="examples/recorded/reference.wav"></audio>
+      </div>
       <article class="codec">
         <h3>G.711 PCMU</h3>
         <div class="pair">
