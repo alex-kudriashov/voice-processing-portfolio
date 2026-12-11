@@ -219,6 +219,10 @@ def detect_tones(samples, rate):
 
 
 def run_call(build=BUILD, input_wav=INPUT, output_wav=OUTPUT, service_mode=None):
+    with wave.open(str(input_wav), 'rb') as wav:
+        # Отправитель воспроизводит WAV в реальном времени. Оставляем
+        # запас на установление SIP-вызова и завершение после конца файла.
+        sender_timeout = max(20, wav.getnframes() / wav.getframerate() + 10)
     # Проверяем конфигурацию и запускаем службы в порядке их зависимостей.
     # Прямой режим идёт на lab, сравнительный — через сервис на clean-200.
     subprocess.run(['kamailio', '-c', '-f', str(CONFIG / 'kamailio.cfg')], check=True)
@@ -244,7 +248,7 @@ def run_call(build=BUILD, input_wav=INPUT, output_wav=OUTPUT, service_mode=None)
             with open(build / 'sender.log', 'wb') as sender_log:
                 sender = subprocess.run([CLIENT, 'send', str(input_wav), f'sip:{destination}@127.0.0.1:5070'],
                                         stdout=sender_log, stderr=subprocess.STDOUT,
-                                        timeout=20, check=False)
+                                        timeout=sender_timeout, check=False)
             receiver.wait(timeout=10)
             if service and service.wait(timeout=10) != 0:
                 raise RuntimeError(f'RNNoise service exited: {service.returncode}')
