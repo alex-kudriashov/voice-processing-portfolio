@@ -60,7 +60,7 @@ docker run --rm --network none `
 if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
 ```
 
-Для оценки опубликованного [третьего дубля](../examples/recorded/) запустите:
+Для оценки опубликованного образца живой речи используйте следующий запуск. [Набор записей](../examples/recorded/)
 
 ```powershell
 docker run --rm --network none `
