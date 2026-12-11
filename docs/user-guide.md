@@ -60,4 +60,14 @@ docker run --rm --network none `
 if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
 ```
 
-Для оценки своей записи укажите `--dataset recorded` в аргументах скрипта. В каталоге `recorded/` должен лежать `reference.wav`, а в его подпапках `g711/`, `amr-wb/` и `evs/` — `received-bypass.wav` и `received-rnnoise.wav`. Если этот набор лежит отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Зафиксированный отчёт для синтетической речи](../examples/quality-metrics.json)
+Для оценки опубликованного [третьего дубля](../examples/recorded/) запустите:
+
+```powershell
+docker run --rm --network none `
+  --mount "type=bind,source=$($PWD.Path),target=/work,readonly" `
+  voice-processing-metrics:local python /opt/voice-metrics/score_quality.py --dataset recorded |
+  Set-Content -Encoding utf8 build/recorded-quality-metrics.json
+if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
+```
+
+Для своей записи разложите файлы так же: `reference.wav` лежит в `recorded/`, а `received-bypass.wav` и `received-rnnoise.wav` — в подпапках `g711/`, `amr-wb/` и `evs/`. Если набор расположен отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Отчёт для синтетической речи](../examples/quality-metrics.json) · [Отчёт для живой речи](../examples/recorded/quality-metrics.json)

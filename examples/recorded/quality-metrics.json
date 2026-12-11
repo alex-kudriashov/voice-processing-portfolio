@@ -1,0 +1,91 @@
+{
+  "pesq": {
+    "mode": "nb",
+    "sample_rate_hz": 8000,
+    "package_version": "0.0.4"
+  },
+  "dnsmos": {
+    "variant": "P.835 (non-personalized)",
+    "sample_rate_hz": 16000,
+    "model_sha256": "269fbebdb513aa23cddfbb593542ecc540284a91849ac50516870e1ac78f6edd"
+  },
+  "datasets": {
+    "recorded": {
+      "reference_sha256": "728f76f631b94b87f0725254cd6f39a6d4e425c9873df893172319f121da97bb",
+      "codecs": {
+        "g711": {
+          "bypass": {
+            "wav": "recorded/g711/received-bypass.wav",
+            "sha256": "8df62f5f58f290a1a47571285a9a90ceeb17a692d03aa92762da4b813fa00dbb",
+            "pesq_nb": 1.4219,
+            "dnsmos": {
+              "sig": 2.2,
+              "bak": 1.524,
+              "ovrl": 1.4591,
+              "windows": 14
+            }
+          },
+          "rnnoise": {
+            "wav": "recorded/g711/received-rnnoise.wav",
+            "sha256": "99bca48ba59492433c6755eb1ff9c99a08922802d0a4ca285b2844c4bf6fd275",
+            "pesq_nb": 1.8969,
+            "dnsmos": {
+              "sig": 2.5079,
+              "bak": 3.9619,
+              "ovrl": 2.3024,
+              "windows": 14
+            }
+          }
+        },
+        "amr-wb": {
+          "bypass": {
+            "wav": "recorded/amr-wb/received-bypass.wav",
+            "sha256": "91cffd52b340856b2f0cd6ce186eec7615ea3aae259f6f6a84f4d7d4fad16a0a",
+            "pesq_nb": 1.4928,
+            "dnsmos": {
+              "sig": 2.5227,
+              "bak": 1.9214,
+              "ovrl": 1.7527,
+              "windows": 14
+            }
+          },
+          "rnnoise": {
+            "wav": "recorded/amr-wb/received-rnnoise.wav",
+            "sha256": "195c38625744138e746342496f2af03aa69e65945a1d1e991e31292a9860e7a5",
+            "pesq_nb": 2.0084,
+            "dnsmos": {
+              "sig": 2.5745,
+              "bak": 4.0165,
+              "ovrl": 2.377,
+              "windows": 14
+            }
+          }
+        },
+        "evs": {
+          "bypass": {
+            "wav": "recorded/evs/received-bypass.wav",
+            "sha256": "17fe77c9da9e13ab3fcccef94c75c0fd59ba901adb3c18219dddf202035f6e3e",
+            "pesq_nb": 1.4619,
+            "dnsmos": {
+              "sig": 2.2608,
+              "bak": 1.8018,
+              "ovrl": 1.6247,
+              "windows": 14
+            }
+          },
+          "rnnoise": {
+            "wav": "recorded/evs/received-rnnoise.wav",
+            "sha256": "69e8efecf322c25ca6979800e788e350e111aa77e49ceae5c1cc5ea8f68c39fd",
+            "pesq_nb": 1.9827,
+            "dnsmos": {
+              "sig": 2.7661,
+              "bak": 4.0813,
+              "ovrl": 2.5563,
+              "windows": 14
+            }
+          }
+        }
+      }
+    }
+  }
+}
