@@ -112,7 +112,8 @@ function measureHop(packets, src, dst, rtpmap, clockHz) {
 function main(folder) {
     const comparison = JSON.parse(readFileSync(join(folder, 'comparison.json'), 'utf8'));
     const result = {};
-    for (const mode of ['bypass', 'rnnoise']) {
+    const modes = ['bypass', 'rnnoise', 'webrtc-ns'].filter(mode => comparison[mode]);
+    for (const mode of modes) {
         const packets = [...readUdpPackets(readFileSync(join(folder, mode, 'sip-rtp.pcap')))];
         result[mode] = {};
         for (const leg of ['caller_to_service', 'service_to_receiver']) {

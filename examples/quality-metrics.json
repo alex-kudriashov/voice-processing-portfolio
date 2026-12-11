@@ -16,8 +16,8 @@
         "g711": {
           "bypass": {
             "wav": "synthetic/g711/bypass/received.wav",
-            "sha256": "2eaa2ff11b7da877b471f097467302ae01110804225dce1852c187c9e9f337ed",
-            "pesq_nb": 1.8679,
+            "sha256": "af6872ff07afbbeb5324ddeee1f8f361c45fe7c24d269f267d6d21118ce9c04f",
+            "pesq_nb": 1.8677,
             "dnsmos": {
               "sig": 2.8205,
               "bak": 1.7234,
@@ -33,6 +33,17 @@
               "sig": 3.0539,
               "bak": 3.6428,
               "ovrl": 2.6479,
+              "windows": 15
+            }
+          },
+          "webrtc-ns": {
+            "wav": "synthetic/g711/webrtc-ns/received.wav",
+            "sha256": "9846bfcdde367d39761da254b68874a2388b492025a743f5180a9084a1e52cff",
+            "pesq_nb": 2.1322,
+            "dnsmos": {
+              "sig": 3.3834,
+              "bak": 2.7901,
+              "ovrl": 2.4791,
               "windows": 15
             }
           }
@@ -59,6 +70,17 @@
               "ovrl": 2.9233,
               "windows": 15
             }
+          },
+          "webrtc-ns": {
+            "wav": "synthetic/amr-wb/webrtc-ns/received.wav",
+            "sha256": "9d1428dc82ae6a38fdbbab12d6914243cd4f0ae4bc1c50266e7b1088ed53634c",
+            "pesq_nb": 2.2145,
+            "dnsmos": {
+              "sig": 3.377,
+              "bak": 3.2553,
+              "ovrl": 2.7064,
+              "windows": 15
+            }
           }
         },
         "evs": {
@@ -75,12 +97,23 @@
           },
           "rnnoise": {
             "wav": "synthetic/evs/rnnoise/received.wav",
-            "sha256": "a56f97f1bb4f42e9b70041bf7205f4bddfa3d1face794f8b316939d620a5fb19",
-            "pesq_nb": 2.2667,
+            "sha256": "ab5b6090849e19c113ea626a39ef87e25391369a0a07f8aa2933de1272d46165",
+            "pesq_nb": 2.2664,
             "dnsmos": {
-              "sig": 3.3318,
-              "bak": 4.0557,
-              "ovrl": 3.073,
+              "sig": 3.3448,
+              "bak": 4.0814,
+              "ovrl": 3.0943,
+              "windows": 15
+            }
+          },
+          "webrtc-ns": {
+            "wav": "synthetic/evs/webrtc-ns/received.wav",
+            "sha256": "789f553b98fb7a1041e4bb69c2c5a39e44f9a41d04da7a841252e3bfed769899",
+            "pesq_nb": 1.9991,
+            "dnsmos": {
+              "sig": 3.4427,
+              "bak": 3.2048,
+              "ovrl": 2.7453,
               "windows": 15
             }
           }

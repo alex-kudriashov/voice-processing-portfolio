@@ -18,8 +18,10 @@ RUN mkdir /opt/evs && unzip -q /tmp/evs.zip -d /opt/evs \
     && find build -name '*.o' ! -name encoder.o ! -name decoder.o -print0 \
        | xargs -0 ar rcs /opt/evs/libevs.a
 
-# В клиент и сервис встраиваем адаптер EVS. RNNoise нужен только сервису.
+# В клиент и сервис встраиваем адаптер EVS. Фильтры нужны только сервису.
 FROM evs-reference AS applications
+RUN apt-get update && apt-get install -y --no-install-recommends libwebrtc-audio-processing-dev \
+    && rm -rf /var/lib/apt/lists/*
 COPY build/rnnoise-0.2.tar.gz /tmp/rnnoise.tar.gz
 RUN mkdir /tmp/rnnoise && tar -xzf /tmp/rnnoise.tar.gz -C /tmp/rnnoise --strip-components=1 \
     && cd /tmp/rnnoise && ./configure --prefix=/opt/rnnoise --disable-shared --disable-doc \
@@ -37,14 +39,14 @@ COPY wav_call.cpp /tmp/wav_call.cpp
 COPY lab/rnnoise_service.cpp /tmp/lab/rnnoise_service.cpp
 RUN PKG_CONFIG_PATH=/opt/pjproject/lib/pkgconfig:/opt/rnnoise/lib/pkgconfig sh -ec \
     'g++ -std=c++17 /tmp/wav_call.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/wav_call $(pkg-config --static --cflags --libs libpjproject) && \
-     g++ -std=c++17 /tmp/lab/rnnoise_service.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/rnnoise_service $(pkg-config --static --cflags --libs libpjproject rnnoise)'
+     g++ -O2 -std=c++17 /tmp/lab/rnnoise_service.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/rnnoise_service $(pkg-config --static --cflags --libs libpjproject rnnoise webrtc-audio-processing)'
 
 # Финальный образ содержит приложения и службы стенда. Компилятор остаётся
 # на этапе сборки. Команда по умолчанию проверяет маршрут без RNNoise.
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     kamailio rtpengine-daemon python3 python3-numpy espeak-ng sox libstdc++6 libuuid1 \
-    libopencore-amrwb0 libvo-amrwbenc0 \
+    libopencore-amrwb0 libvo-amrwbenc0 libwebrtc-audio-processing1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=applications /tmp/wav_call /usr/local/bin/wav_call
 COPY --from=applications /tmp/rnnoise_service /usr/local/bin/rnnoise_service

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Парные записи SIP-звонков через G.711, AMR-WB и EVS с RNNoise и без него.">
-  <title>Сравнение звонков с RNNoise</title>
+  <meta name="description" content="Записи SIP-звонков через G.711, AMR-WB и EVS без фильтра, с RNNoise и с WebRTC Noise Suppression.">
+  <title>Сравнение шумоподавления в звонках</title>
   <style>
     :root {
       color-scheme: light;
@@ -44,12 +44,18 @@
 
     main {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.5rem;
+      gap: 2rem;
       padding-block: 2rem 3rem;
     }
 
-    .sample { display: grid; align-content: start; gap: .85rem; scroll-margin-top: 1rem; }
+    .sample {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-content: start;
+      gap: .85rem;
+      scroll-margin-top: 1rem;
+    }
+    .sample header, .sample .reference { grid-column: 1 / -1; }
     .sample h2 { font-size: clamp(1.3rem, 3vw, 1.75rem); line-height: 1.2; }
     .sample header p { color: var(--muted); font-size: .95rem; margin-top: .25rem; }
 
@@ -61,7 +67,7 @@
     }
 
     .codec h3 { font-size: 1.15rem; line-height: 1.2; margin-bottom: .75rem; }
-    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    .tracks { display: grid; gap: .55rem; }
     .track {
       display: grid;
       gap: .4rem;
@@ -72,27 +78,36 @@
       background: #f4f6f7;
     }
     .track.filtered { background: #eaf5ee; border-color: #d6e7dd; }
+    .track.webrtc { background: #edf2fb; border-color: #d6e1f3; }
     .track.reference { background: white; border-color: var(--line); }
+    .reference audio { max-width: 34rem; }
     .track h3, .track h4 { margin: 0; font-size: .875rem; font-weight: 650; color: var(--ink); }
     audio { display: block; width: 100%; height: 2.5rem; }
 
-    @media (max-width: 64rem) {
-      main { grid-template-columns: 1fr; gap: 2rem; }
-    }
-    @media (max-width: 34rem) {
-      .pair { grid-template-columns: 1fr; }
+    #results { display: grid; gap: .75rem; scroll-margin-top: 1rem; }
+    #results p { color: var(--muted); }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
+    .table-scroll:focus-visible { outline: 3px solid #bc6324; outline-offset: 3px; }
+    table { width: 100%; border-collapse: collapse; background: white; font-size: .875rem; }
+    th, td { padding: .55rem .7rem; text-align: left; white-space: nowrap; border-bottom: 1px solid #e0e6e7; }
+    thead th { background: #e4edeb; }
+    tr:last-child td { border-bottom: 0; }
+    .number { text-align: right; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 60rem) {
+      .sample { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <header class="hero">
     <div class="wrap">
-      <h1>Сравнение звонков с RNNoise</h1>
-      <p>Послушайте пары записей для G.711, AMR‑WB и EVS. Сравните фон перед первой фразой и звучание голоса при одинаковой громкости плеера.</p>
+      <h1>Сравнение шумоподавления в звонках</h1>
+      <p>Послушайте звонки без фильтра, с RNNoise и с WebRTC NS. Сравните фон перед первой фразой и звучание голоса при одинаковой громкости плеера.</p>
       <nav aria-label="Разделы демонстрации">
         <a href="#synthetic">Синтетическая речь</a>
         <a href="#recorded">Живая речь</a>
-        <a href="https://github.com/alex-kudriashov/voice-processing-portfolio#сравнение-на-синтетической-и-живой-речи">Результаты измерений</a>
+        <a href="#results">Результаты измерений</a>
       </nav>
     </div>
   </header>
@@ -109,7 +124,7 @@
       </div>
       <article class="codec">
         <h3>G.711 PCMU</h3>
-        <div class="pair">
+        <div class="tracks">
           <div class="track">
             <h4>Без RNNoise</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, G.711, без RNNoise" src="examples/synthetic/g711/bypass/received.wav"></audio>
@@ -118,11 +133,15 @@
             <h4>С RNNoise</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, G.711, с RNNoise" src="examples/synthetic/g711/rnnoise/received.wav"></audio>
           </div>
+          <div class="track webrtc">
+            <h4>С WebRTC NS</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, G.711, с WebRTC NS" src="examples/synthetic/g711/webrtc-ns/received.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>AMR‑WB</h3>
-        <div class="pair">
+        <div class="tracks">
           <div class="track">
             <h4>Без RNNoise</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, без RNNoise" src="examples/synthetic/amr-wb/bypass/received.wav"></audio>
@@ -131,11 +150,15 @@
             <h4>С RNNoise</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, с RNNoise" src="examples/synthetic/amr-wb/rnnoise/received.wav"></audio>
           </div>
+          <div class="track webrtc">
+            <h4>С WebRTC NS</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, с WebRTC NS" src="examples/synthetic/amr-wb/webrtc-ns/received.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>EVS</h3>
-        <div class="pair">
+        <div class="tracks">
           <div class="track">
             <h4>Без RNNoise</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, EVS, без RNNoise" src="examples/synthetic/evs/bypass/received.wav"></audio>
@@ -143,6 +166,10 @@
           <div class="track filtered">
             <h4>С RNNoise</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, EVS, с RNNoise" src="examples/synthetic/evs/rnnoise/received.wav"></audio>
+          </div>
+          <div class="track webrtc">
+            <h4>С WebRTC NS</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, EVS, с WebRTC NS" src="examples/synthetic/evs/webrtc-ns/received.wav"></audio>
           </div>
         </div>
       </article>
@@ -159,7 +186,7 @@
       </div>
       <article class="codec">
         <h3>G.711 PCMU</h3>
-        <div class="pair">
+        <div class="tracks">
           <div class="track">
             <h4>Без RNNoise</h4>
             <audio controls preload="none" aria-label="Живая речь, G.711, без RNNoise" src="examples/recorded/g711/received-bypass.wav"></audio>
@@ -168,11 +195,15 @@
             <h4>С RNNoise</h4>
             <audio controls preload="none" aria-label="Живая речь, G.711, с RNNoise" src="examples/recorded/g711/received-rnnoise.wav"></audio>
           </div>
+          <div class="track webrtc">
+            <h4>С WebRTC NS</h4>
+            <audio controls preload="none" aria-label="Живая речь, G.711, с WebRTC NS" src="examples/recorded/g711/received-webrtc-ns.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>AMR‑WB</h3>
-        <div class="pair">
+        <div class="tracks">
           <div class="track">
             <h4>Без RNNoise</h4>
             <audio controls preload="none" aria-label="Живая речь, AMR-WB, без RNNoise" src="examples/recorded/amr-wb/received-bypass.wav"></audio>
@@ -181,11 +212,15 @@
             <h4>С RNNoise</h4>
             <audio controls preload="none" aria-label="Живая речь, AMR-WB, с RNNoise" src="examples/recorded/amr-wb/received-rnnoise.wav"></audio>
           </div>
+          <div class="track webrtc">
+            <h4>С WebRTC NS</h4>
+            <audio controls preload="none" aria-label="Живая речь, AMR-WB, с WebRTC NS" src="examples/recorded/amr-wb/received-webrtc-ns.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>EVS</h3>
-        <div class="pair">
+        <div class="tracks">
           <div class="track">
             <h4>Без RNNoise</h4>
             <audio controls preload="none" aria-label="Живая речь, EVS, без RNNoise" src="examples/recorded/evs/received-bypass.wav"></audio>
@@ -194,8 +229,43 @@
             <h4>С RNNoise</h4>
             <audio controls preload="none" aria-label="Живая речь, EVS, с RNNoise" src="examples/recorded/evs/received-rnnoise.wav"></audio>
           </div>
+          <div class="track webrtc">
+            <h4>С WebRTC NS</h4>
+            <audio controls preload="none" aria-label="Живая речь, EVS, с WebRTC NS" src="examples/recorded/evs/received-webrtc-ns.wav"></audio>
+          </div>
         </div>
       </article>
+    </section>
+    <section id="results" aria-labelledby="results-title">
+      <h2 id="results-title">Результаты измерений</h2>
+      <p>Время обработки указано в микросекундах на кадр PCM длительностью 20 мс.</p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Сравнение трёх режимов">
+        <table>
+          <thead>
+            <tr><th scope="col">Речь</th><th scope="col">Кодек</th><th scope="col">Режим</th><th scope="col" class=number>PESQ NB</th><th scope="col" class=number>DNSMOS OVRL</th><th scope="col" class=number>SI‑SDR, дБ</th><th scope="col" class=number>Фон, dBFS</th><th scope="col" class=number>Среднее, мкс</th><th scope="col" class=number>p95, мкс</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>Bypass</td><td class=number>1,87</td><td class=number>1,72</td><td class=number>4,98</td><td class=number>−30,40</td><td class=number>0,36</td><td class=number>0,50</td></tr>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>RNNoise</td><td class=number>2,61</td><td class=number>2,65</td><td class=number>7,59</td><td class=number>−77,93</td><td class=number>198,23</td><td class=number>326,42</td></tr>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>WebRTC NS</td><td class=number>2,13</td><td class=number>2,48</td><td class=number>6,40</td><td class=number>−42,28</td><td class=number>80,89</td><td class=number>161,75</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>Bypass</td><td class=number>1,99</td><td class=number>1,72</td><td class=number>0,65</td><td class=number>−33,61</td><td class=number>0,16</td><td class=number>0,32</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>RNNoise</td><td class=number>2,28</td><td class=number>2,92</td><td class=number>0,20</td><td class=number>−55,67</td><td class=number>197,00</td><td class=number>353,08</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>WebRTC NS</td><td class=number>2,21</td><td class=number>2,71</td><td class=number>2,06</td><td class=number>−45,29</td><td class=number>69,26</td><td class=number>145,73</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>Bypass</td><td class=number>2,00</td><td class=number>2,37</td><td class=number>3,50</td><td class=number>−31,17</td><td class=number>0,16</td><td class=number>0,32</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>RNNoise</td><td class=number>2,27</td><td class=number>3,09</td><td class=number>3,45</td><td class=number>−94,84</td><td class=number>183,70</td><td class=number>238,61</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>WebRTC NS</td><td class=number>2,00</td><td class=number>2,75</td><td class=number>4,04</td><td class=number>−43,55</td><td class=number>67,05</td><td class=number>90,17</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>Bypass</td><td class=number>1,42</td><td class=number>1,46</td><td class=number>5,03</td><td class=number>−29,72</td><td class=number>0,21</td><td class=number>0,39</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>RNNoise</td><td class=number>1,90</td><td class=number>2,30</td><td class=number>9,02</td><td class=number>−77,72</td><td class=number>249,28</td><td class=number>530,55</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>WebRTC NS</td><td class=number>1,42</td><td class=number>2,42</td><td class=number>6,38</td><td class=number>−41,61</td><td class=number>70,99</td><td class=number>107,97</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>Bypass</td><td class=number>1,49</td><td class=number>1,75</td><td class=number>2,41</td><td class=number>−33,07</td><td class=number>0,22</td><td class=number>0,41</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>RNNoise</td><td class=number>2,01</td><td class=number>2,38</td><td class=number>2,38</td><td class=number>−52,01</td><td class=number>188,76</td><td class=number>246,01</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>WebRTC NS</td><td class=number>1,50</td><td class=number>2,23</td><td class=number>2,93</td><td class=number>−44,71</td><td class=number>68,41</td><td class=number>144,93</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>Bypass</td><td class=number>1,46</td><td class=number>1,62</td><td class=number>3,95</td><td class=number>−30,61</td><td class=number>0,15</td><td class=number>0,31</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>RNNoise</td><td class=number>1,98</td><td class=number>2,56</td><td class=number>4,41</td><td class=number>−92,85</td><td class=number>189,76</td><td class=number>305,81</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>WebRTC NS</td><td class=number>1,40</td><td class=number>2,26</td><td class=number>3,79</td><td class=number>−42,44</td><td class=number>65,21</td><td class=number>86,65</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 

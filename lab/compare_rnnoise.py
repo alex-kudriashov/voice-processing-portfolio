@@ -1,4 +1,4 @@
-"""Compare RNNoise against PCM bypass on two otherwise identical SIP calls."""
+"""Compare PCM bypass, RNNoise and WebRTC NS on otherwise identical SIP calls."""
 
 import argparse
 import hashlib
@@ -18,6 +18,7 @@ from verify_call import CODEC, capture, codec_profile, run_call, verify_speech_r
 ROOT = Path('/work')
 RESULTS = ROOT / 'build' / ('evs' if CODEC == 'evs' else f'compare-{CODEC}')
 RATE = 8000
+MODES = ('bypass', 'rnnoise', 'webrtc-ns')
 # В эталоне есть тишина до и после фразы. После добавления шума
 # начальный участок позволяет измерить фон без вклада речи.
 PREFIX = int(1.6 * RATE)
@@ -102,13 +103,27 @@ def run_mode(mode, results):
             write_pcap(packets, folder / 'sip-rtp.pcap')
     assert codes == (0, 0), f'Client exit codes: {codes}'
     report = verify_path(packets)
-    counters = re.search(r'speech_frames=(\d+) rnnoise_blocks=(\d+)',
-                         (folder / 'rnnoise_service.log').read_text())
+    counters = re.search(
+        r'speech_frames=(\d+) rnnoise_blocks=(\d+) webrtc_ns_blocks=(\d+) '
+        r'filter_errors=(\d+) timed_frames=(\d+) processing_mean_us=([\d.eE+-]+) '
+        r'processing_p95_us=([\d.eE+-]+) processing_max_us=([\d.eE+-]+)',
+        (folder / 'rnnoise_service.log').read_text(),
+    )
     assert counters, 'Missing media service counters'
-    frames, blocks = map(int, counters.groups())
-    # Проверяем, что сравниваем разные режимы фильтра, а не два обхода.
-    assert frames > 0 and blocks == (2 * frames if mode == 'rnnoise' else 0)
-    return report | {'speech_frames': frames, 'rnnoise_blocks': blocks}
+    frames, rnnoise_blocks, webrtc_blocks, errors, timed = map(int, counters.groups()[:5])
+    mean, p95, maximum = map(float, counters.groups()[5:])
+    assert frames > 0 and errors == 0 and 0 < timed <= frames
+    assert rnnoise_blocks == (2 * frames if mode == 'rnnoise' else 0)
+    assert webrtc_blocks == (2 * frames if mode == 'webrtc-ns' else 0)
+    assert 0 <= mean <= maximum and 0 <= p95 <= maximum
+    return report | {
+        'speech_frames': frames,
+        'rnnoise_blocks': rnnoise_blocks,
+        'webrtc_ns_blocks': webrtc_blocks,
+        'processing_us_per_20ms_frame': {
+            'sample_count': timed, 'mean': mean, 'p95': p95, 'max': maximum,
+        },
+    }
 
 
 def compare(clean, recorded):
@@ -146,9 +161,10 @@ def main():
     input_options = parser.add_mutually_exclusive_group()
     input_options.add_argument('--speech-wav', type=Path, help='Recorded speech in mono 8 kHz PCM16 WAV')
     input_options.add_argument('--fixture-dir', type=Path, help='Directory with reference.wav and input-noisy.wav')
+    parser.add_argument('--output-dir', type=Path, help='Directory for call recordings and reports')
     args = parser.parse_args()
     _, recording_rate, codec_label = codec_profile()
-    results = RESULTS if args.speech_wav is None else ROOT / 'build' / f'recorded-{CODEC}'
+    results = args.output_dir or (RESULTS if args.speech_wav is None else ROOT / 'build' / f'recorded-{CODEC}')
     results.mkdir(parents=True, exist_ok=True)
     fixture_names = ('input-noisy.wav', 'reference.wav')
     if args.fixture_dir is not None:
@@ -168,7 +184,7 @@ def main():
               'input_sha256': input_sha}
     if args.speech_wav is not None:
         report['speech_source'] = args.speech_wav.name
-    for mode in ('bypass', 'rnnoise'):
+    for mode in MODES:
         path = results / mode / 'received.wav'
         leg_report = run_mode(mode, results)
         recorded = read_wav(path, recording_rate)
@@ -191,7 +207,7 @@ def main():
     (results / 'comparison.json').write_text(result + '\n')
     print(result)
     assert report['noise_reduction_db'] >= 3, 'Expected lower background noise on this fixture'
-    if CODEC == 'evs' and args.speech_wav is None:
+    if CODEC == 'evs' and args.speech_wav is None and args.output_dir is None:
         # Сохраняем привычные имена WAV для прогона EVS по умолчанию.
         shutil.copyfile(results / 'bypass' / 'received.wav', ROOT / 'received-bypass.wav')
         shutil.copyfile(results / 'rnnoise' / 'received.wav', ROOT / 'received.wav')

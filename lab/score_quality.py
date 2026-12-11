@@ -59,7 +59,7 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def evaluate(examples, model, datasets):
+def evaluate(examples, model, datasets, modes):
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(str(model), sess_options=options,
@@ -77,7 +77,7 @@ def evaluate(examples, model, datasets):
         call_results = {}
         for codec in ('g711', 'amr-wb', 'evs'):
             codec_results = {}
-            for mode in ('bypass', 'rnnoise'):
+            for mode in modes:
                 wav = (folder / codec / mode / 'received.wav' if dataset == 'synthetic'
                        else folder / codec / f'received-{mode}.wav')
                 pesq_score = float(pesq(PESQ_RATE, clean, read_pcm(wav, PESQ_RATE), 'nb'))
@@ -101,6 +101,9 @@ if __name__ == '__main__':
     parser.add_argument('--model', type=Path, default=DNSMOS_MODEL)
     parser.add_argument('--dataset', action='append', choices=('synthetic', 'recorded'),
                         help='Dataset to score (may be repeated, defaults to synthetic)')
+    parser.add_argument('--include-webrtc', action='store_true',
+                        help='Also score the webrtc-ns recordings')
     args = parser.parse_args()
     datasets = dict.fromkeys(args.dataset or ['synthetic'])
-    print(json.dumps(evaluate(args.examples_dir, args.model, datasets), indent=2, allow_nan=False))
+    modes = ('bypass', 'rnnoise', 'webrtc-ns') if args.include_webrtc else ('bypass', 'rnnoise')
+    print(json.dumps(evaluate(args.examples_dir, args.model, datasets, modes), indent=2, allow_nan=False))

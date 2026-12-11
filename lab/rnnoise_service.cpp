@@ -3,12 +3,14 @@
 // rtpengine пересылает RTP, а здесь обрабатывается уже декодированный PCM.
 #include <pjsua2.hpp>
 #include <rnnoise.h>
+#include <webrtc/modules/audio_processing/include/audio_processing.h>
 
 #include "codec.hpp"
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -16,25 +18,41 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
 
-// Частота внутреннего аудиомоста — 48 кГц для RNNoise. Преобразование
+// Частота внутреннего аудиомоста — 48 кГц. Преобразование
 // между частотой кодека и частотой моста выполняет PJMEDIA.
 constexpr unsigned pcmRate = 48000;
 constexpr unsigned blockSamples = 480;
 constexpr unsigned frameSamples = 2 * blockSamples;
 constexpr unsigned frameBytes = frameSamples * sizeof(std::int16_t);
+enum class Filter { bypass, rnnoise, webrtcNs };
+
+struct FrameTiming {
+    std::size_t count;
+    double meanUs;
+    double p95Us;
+    double maxUs;
+};
 
 class SpeechPort final : public pj::AudioMediaPort {
 public:
-    explicit SpeechPort(bool filter) : filter_(filter) {
+    explicit SpeechPort(Filter filter) : filter_(filter) {
         // Модель и её состояние создаём один раз для обрабатываемого
         // направления звонка. В режиме bypass тот же порт работает без модели.
-        if (filter_) {
-            state_.reset(rnnoise_create(nullptr));
-            if (!state_ || rnnoise_get_frame_size() != blockSamples)
+        if (filter_ == Filter::rnnoise) {
+            rnnoise_.reset(rnnoise_create(nullptr));
+            if (!rnnoise_ || rnnoise_get_frame_size() != blockSamples)
                 throw std::runtime_error("Cannot initialize the RNNoise 10 ms filter");
+        }
+        if (filter_ == Filter::webrtcNs) {
+            webrtc_.reset(webrtc::AudioProcessing::Create());
+            if (!webrtc_ ||
+                webrtc_->noise_suppression()->set_level(webrtc::NoiseSuppression::kModerate) != 0 ||
+                webrtc_->noise_suppression()->Enable(true) != 0)
+                throw std::runtime_error("Cannot initialize WebRTC noise suppression");
         }
 
         pj::MediaFormatAudio format;
@@ -48,27 +66,42 @@ public:
         if (frame.type != PJMEDIA_FRAME_TYPE_AUDIO || frame.buf.size() != frameBytes)
             return;
 
+        const auto started = std::chrono::steady_clock::now();
         std::memcpy(samples_.data(), frame.buf.data(), frameBytes);
-        if (filter_) {
-            // RNNoise принимает 10 мс за вызов, поэтому кадр моста делим
-            // пополам. Амплитуды переводим из int16 в float без деления
-            // на 32768: RNNoise ожидает шкалу 16-битного PCM.
+        if (filter_ != Filter::bypass) {
+            // Оба фильтра принимают блоки по 10 мс. RNNoise использует
+            // шкалу int16, а float-интерфейс WebRTC — диапазон [-1, 1].
+            const float scale = filter_ == Filter::webrtcNs ? 32768.0f : 1.0f;
             for (unsigned offset = 0; offset < frameSamples; offset += blockSamples) {
                 std::array<float, blockSamples> block;
                 for (unsigned i = 0; i < blockSamples; ++i)
-                    block[i] = static_cast<float>(samples_[offset + i]);
-                rnnoise_process_frame(state_.get(), block.data(), block.data());
+                    block[i] = static_cast<float>(samples_[offset + i]) / scale;
+                if (filter_ == Filter::rnnoise) {
+                    rnnoise_process_frame(rnnoise_.get(), block.data(), block.data());
+                    rnnoiseBlocks.fetch_add(1, std::memory_order_relaxed);
+                } else {
+                    const float* input = block.data();
+                    float* output = block.data();
+                    if (webrtc_->ProcessStream(&input, webrtcFormat_, webrtcFormat_, &output) != 0) {
+                        filterErrors.fetch_add(1, std::memory_order_relaxed);
+                        continue;
+                    }
+                    webrtcBlocks.fetch_add(1, std::memory_order_relaxed);
+                }
                 // Насыщение перед обратным преобразованием защищает от
                 // выхода результата фильтра за диапазон int16.
                 for (unsigned i = 0; i < blockSamples; ++i) {
-                    const float sample = std::clamp(block[i], -32768.0f, 32767.0f);
+                    const float sample = std::clamp(block[i] * scale, -32768.0f, 32767.0f);
                     samples_[offset + i] = static_cast<std::int16_t>(std::lrint(sample));
                 }
-                filteredBlocks.fetch_add(1, std::memory_order_relaxed);
             }
         }
-        receivedFrames.fetch_add(1, std::memory_order_relaxed);
         ready_ = true;
+        const auto elapsed = std::chrono::steady_clock::now() - started;
+        const auto index = receivedFrames.load(std::memory_order_relaxed);
+        if (index < timingNs_.size())
+            timingNs_[index] = std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count();
+        receivedFrames.store(index + 1, std::memory_order_release);
     }
 
     void onFrameRequested(pj::MediaFrame& frame) override {
@@ -87,18 +120,36 @@ public:
         }
     }
 
-    // Счётчики читает сигнальный поток. Тест проверяет, что на входной
-    // кадр действительно приходится два вызова RNNoise или ни одного.
+    FrameTiming timing(unsigned frames) const {
+        const auto count = std::min<std::size_t>(frames, timingNs_.size());
+        if (!count)
+            return {};
+        std::vector<std::uint64_t> durations(timingNs_.begin(), timingNs_.begin() + count);
+        double sum = 0;
+        for (const auto ns : durations)
+            sum += ns;
+        std::sort(durations.begin(), durations.end());
+        const auto p95 = (count * 95 + 99) / 100 - 1;
+        return {count, sum / count / 1000, durations[p95] / 1000.0, durations.back() / 1000.0};
+    }
+
+    // Счётчики читает сигнальный поток после завершения вызова.
     std::atomic<unsigned> receivedFrames{0};
-    std::atomic<unsigned> filteredBlocks{0};
+    std::atomic<unsigned> rnnoiseBlocks{0};
+    std::atomic<unsigned> webrtcBlocks{0};
+    std::atomic<unsigned> filterErrors{0};
 
 private:
-    bool filter_;
-    std::unique_ptr<DenoiseState, decltype(&rnnoise_destroy)> state_{nullptr, rnnoise_destroy};
+    Filter filter_;
+    std::unique_ptr<DenoiseState, decltype(&rnnoise_destroy)> rnnoise_{nullptr, rnnoise_destroy};
+    std::unique_ptr<webrtc::AudioProcessing> webrtc_;
+    const webrtc::StreamConfig webrtcFormat_{pcmRate, 1, false};
     std::array<std::int16_t, frameSamples> samples_{};
+    // Буфер на первые пять минут измерений. Аудиопоток пишет каждый
+    // элемент один раз и публикует его через receivedFrames.
+    std::array<std::uint64_t, 5 * 60 * 50> timingNs_;
     // Оба аудиоколбэка работают в одном потоке тактирования моста.
-    // Буфер хранит один кадр. Прямой вызов RNNoise подходит для этого
-    // однозвонкового теста; масштабирование потребует замеров задержки.
+    // Буфер аудио хранит один кадр.
     bool ready_ = false;
 };
 
@@ -158,7 +209,7 @@ void hangupIfActive(CallLeg& leg) {
     }
 }
 
-int run(bool filter) {
+int run(Filter filter) {
     const auto codec = voipLab::selectedSpeechCodec();
     pj::Endpoint endpoint;
     endpoint.libCreate();
@@ -261,21 +312,37 @@ int run(bool filter) {
     for (int i = 0; i < 10; ++i)
         endpoint.libHandleEvents(20);
 
-    std::cout << "speech_frames=" << speech.receivedFrames.load()
-              << " rnnoise_blocks=" << speech.filteredBlocks.load() << '\n';
-    return connected && speech.receivedFrames.load() > 0 ? 0 : 1;
+    const auto frames = speech.receivedFrames.load(std::memory_order_acquire);
+    const auto timings = speech.timing(frames);
+    const auto errors = speech.filterErrors.load();
+    std::cout << "speech_frames=" << frames
+              << " rnnoise_blocks=" << speech.rnnoiseBlocks.load()
+              << " webrtc_ns_blocks=" << speech.webrtcBlocks.load()
+              << " filter_errors=" << errors
+              << " timed_frames=" << timings.count
+              << " processing_mean_us=" << timings.meanUs
+              << " processing_p95_us=" << timings.p95Us
+              << " processing_max_us=" << timings.maxUs << '\n';
+    return connected && frames > 0 && errors == 0 ? 0 : 1;
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
     const std::string mode = argc == 2 ? argv[1] : "";
-    if (mode != "bypass" && mode != "rnnoise") {
-        std::cerr << "Usage: rnnoise_service bypass|rnnoise\n";
+    Filter filter;
+    if (mode == "bypass")
+        filter = Filter::bypass;
+    else if (mode == "rnnoise")
+        filter = Filter::rnnoise;
+    else if (mode == "webrtc-ns")
+        filter = Filter::webrtcNs;
+    else {
+        std::cerr << "Usage: rnnoise_service bypass|rnnoise|webrtc-ns\n";
         return 2;
     }
     try {
-        return run(mode == "rnnoise");
+        return run(filter);
     } catch (const pj::Error& error) {
         std::cerr << error.info() << '\n';
     } catch (const std::exception& error) {

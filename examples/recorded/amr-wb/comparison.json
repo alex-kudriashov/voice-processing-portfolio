@@ -1,55 +1,8 @@
 {
   "codec": "AMR-WB",
-  "reused_fixture": false,
+  "reused_fixture": true,
   "input_sha256": "dcc6e94585da6c08c3b4c292396d55efbdcb3b9f7ab8dfc78be7fa426df719f3",
-  "speech_source": "speech-8k.wav",
   "bypass": {
-    "caller_to_service": {
-      "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_rewritten_offer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_rewritten_answer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_answer_fmtp": null,
-      "codec_clock_hz": 16000,
-      "rtp_timestamp_step": 320,
-      "rtp_payload_bytes": 33,
-      "forward_route": [
-        4100,
-        30008,
-        30000,
-        4200
-      ],
-      "matches_forward": 1156,
-      "matches_reverse": 1157
-    },
-    "service_to_receiver": {
-      "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_rewritten_offer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_rewritten_answer": "a=rtpmap:96 AMR-WB/16000",
-      "sdp_answer_fmtp": null,
-      "codec_clock_hz": 16000,
-      "rtp_timestamp_step": 320,
-      "rtp_payload_bytes": 33,
-      "forward_route": [
-        4204,
-        30056,
-        30046,
-        4000
-      ],
-      "matches_forward": 1157,
-      "matches_reverse": 1157
-    },
-    "speech_frames": 1157,
-    "rnnoise_blocks": 0,
-    "comparison_sample_rate_hz": 8000,
-    "noise_only_rms_dbfs": -33.07,
-    "speech_si_sdr_db": 2.41,
-    "speech_gain_db": -2.22,
-    "recording_sample_rate_hz": 16000,
-    "duration_seconds": 23.14
-  },
-  "rnnoise": {
     "caller_to_service": {
       "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
       "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
@@ -79,8 +32,61 @@
       "rtp_payload_bytes": 33,
       "forward_route": [
         4204,
-        30060,
-        30046,
+        30082,
+        30062,
+        4000
+      ],
+      "matches_forward": 1155,
+      "matches_reverse": 1156
+    },
+    "speech_frames": 1155,
+    "rnnoise_blocks": 0,
+    "webrtc_ns_blocks": 0,
+    "processing_us_per_20ms_frame": {
+      "sample_count": 1155,
+      "mean": 0.224153,
+      "p95": 0.411,
+      "max": 0.841
+    },
+    "comparison_sample_rate_hz": 8000,
+    "noise_only_rms_dbfs": -33.07,
+    "speech_si_sdr_db": 2.41,
+    "speech_gain_db": -2.22,
+    "recording_sample_rate_hz": 16000,
+    "duration_seconds": 23.12
+  },
+  "rnnoise": {
+    "caller_to_service": {
+      "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer_fmtp": null,
+      "codec_clock_hz": 16000,
+      "rtp_timestamp_step": 320,
+      "rtp_payload_bytes": 33,
+      "forward_route": [
+        4100,
+        30018,
+        30000,
+        4200
+      ],
+      "matches_forward": 1155,
+      "matches_reverse": 1155
+    },
+    "service_to_receiver": {
+      "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer_fmtp": null,
+      "codec_clock_hz": 16000,
+      "rtp_timestamp_step": 320,
+      "rtp_payload_bytes": 33,
+      "forward_route": [
+        4204,
+        30088,
+        30068,
         4000
       ],
       "matches_forward": 1155,
@@ -88,12 +94,72 @@
     },
     "speech_frames": 1155,
     "rnnoise_blocks": 2310,
+    "webrtc_ns_blocks": 0,
+    "processing_us_per_20ms_frame": {
+      "sample_count": 1155,
+      "mean": 188.757,
+      "p95": 246.014,
+      "max": 556.091
+    },
     "comparison_sample_rate_hz": 8000,
     "noise_only_rms_dbfs": -52.01,
     "speech_si_sdr_db": 2.38,
     "speech_gain_db": -3.82,
     "recording_sample_rate_hz": 16000,
     "duration_seconds": 23.12
+  },
+  "webrtc-ns": {
+    "caller_to_service": {
+      "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer_fmtp": null,
+      "codec_clock_hz": 16000,
+      "rtp_timestamp_step": 320,
+      "rtp_payload_bytes": 33,
+      "forward_route": [
+        4100,
+        30014,
+        30000,
+        4200
+      ],
+      "matches_forward": 1156,
+      "matches_reverse": 1156
+    },
+    "service_to_receiver": {
+      "sdp_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_offer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_rewritten_answer": "a=rtpmap:96 AMR-WB/16000",
+      "sdp_answer_fmtp": null,
+      "codec_clock_hz": 16000,
+      "rtp_timestamp_step": 320,
+      "rtp_payload_bytes": 33,
+      "forward_route": [
+        4204,
+        30076,
+        30062,
+        4000
+      ],
+      "matches_forward": 1157,
+      "matches_reverse": 1157
+    },
+    "speech_frames": 1157,
+    "rnnoise_blocks": 0,
+    "webrtc_ns_blocks": 2314,
+    "processing_us_per_20ms_frame": {
+      "sample_count": 1157,
+      "mean": 68.4131,
+      "p95": 144.934,
+      "max": 255.681
+    },
+    "comparison_sample_rate_hz": 8000,
+    "noise_only_rms_dbfs": -44.71,
+    "speech_si_sdr_db": 2.93,
+    "speech_gain_db": -4.89,
+    "recording_sample_rate_hz": 16000,
+    "duration_seconds": 23.14
   },
   "noise_reduction_db": 18.94,
   "speech_si_sdr_change_db": -0.03,

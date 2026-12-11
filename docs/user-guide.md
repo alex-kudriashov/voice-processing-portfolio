@@ -23,21 +23,25 @@ docker run --rm --network none --cap-drop ALL --cap-add NET_RAW `
 
 В `build/relay-<кодек>/` появятся `received.wav`, `sip-rtp.pcap`, `verification.json` и журналы процессов. `NET_RAW` нужен для захвата пакетов с loopback контейнера.
 
-## Сравнение с RNNoise и без него
+## Сравнение bypass, RNNoise и WebRTC NS
 
-Для воспроизведения сравнения на озвучке Microsoft Pavel используйте готовую пару WAV из `examples/synthetic`. Она содержит эталон и зашумлённый вход, общий для всех трёх кодеков.
+Для каждого из двух наборов в `examples/` есть эталон и зашумлённый вход. Сценарий использует одну и ту же пару WAV для всех кодеков и всех трёх режимов.
 
 ```powershell
-foreach ($codec in 'g711', 'amr-wb', 'evs') {
-  docker run --rm --network none --cap-drop ALL --cap-add NET_RAW `
-    --env "VOIP_LAB_CODEC=$codec" `
-    --mount "type=bind,source=$($PWD.Path),target=/work" voice-processing-portfolio:local `
-    python3 /opt/voip-lab/compare_rnnoise.py --fixture-dir /work/examples/synthetic
-  if ($LASTEXITCODE -ne 0) { throw "Сравнение с кодеком $codec завершилось ошибкой" }
+foreach ($dataset in 'synthetic', 'recorded') {
+  foreach ($codec in 'g711', 'amr-wb', 'evs') {
+    docker run --rm --network none --cap-drop ALL --cap-add NET_RAW `
+      --env "VOIP_LAB_CODEC=$codec" `
+      --mount "type=bind,source=$($PWD.Path),target=/work" voice-processing-portfolio:local `
+      python3 /opt/voip-lab/compare_rnnoise.py `
+      --fixture-dir "/work/examples/$dataset" `
+      --output-dir "/work/build/filter-benchmark/$dataset/$codec"
+    if ($LASTEXITCODE -ne 0) { throw "Ошибка прогона $dataset / $codec" }
+  }
 }
 ```
 
-В папках `build/compare-g711/`, `build/compare-amr-wb/` и `build/evs/` появятся отчёты, WAV и захваты двух звонков на каждый кодек. Для своей короткой записи подготовьте моно WAV, PCM 16 бит, 8 кГц, и передайте `--speech-wav /work/путь.wav` вместо `--fixture-dir`. Скрипт добавит тестовый шум и запишет результаты в `build/recorded-<кодек>/`.
+В `build/filter-benchmark/<набор>/<кодек>/` появятся WAV, захваты всех трёх звонков и отчёт с SI‑SDR и временем обработки. Для своей короткой записи подготовьте моно WAV, PCM 16 бит, 8 кГц, и передайте `--speech-wav /work/путь.wav` вместо `--fixture-dir`. Скрипт добавит тестовый шум.
 
 ## Анализ захватов
 
@@ -49,25 +53,17 @@ node lab/rtp_diagnostics.mjs examples/synthetic/evs
 
 ## Оценка PESQ и DNSMOS
 
-Отдельный образ устанавливает PESQ и ONNX Runtime и загружает модель DNSMOS из закреплённой ревизии с проверкой SHA‑256. Расчёт выполняется на CPU. По умолчанию он читает опубликованные WAV из `examples/synthetic/`. Повторно запускать звонки для этой оценки не требуется.
+Отдельный образ устанавливает PESQ и ONNX Runtime и загружает модель DNSMOS из закреплённой ревизии с проверкой SHA‑256. Команда ниже оценивает сохранённые WAV обоих наборов. Повторно запускать звонки для этой оценки не требуется.
 
 ```powershell
 docker build --file lab/Dockerfile.metrics --tag voice-processing-metrics:local .
 New-Item -ItemType Directory -Force build | Out-Null
 docker run --rm --network none `
   --mount "type=bind,source=$($PWD.Path),target=/work,readonly" `
-  voice-processing-metrics:local | Set-Content -Encoding utf8 build/quality-metrics.json
+  voice-processing-metrics:local python /opt/voice-metrics/score_quality.py `
+  --dataset synthetic --dataset recorded --include-webrtc |
+  Set-Content -Encoding utf8 build/quality-metrics.json
 if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
 ```
 
-Для оценки опубликованного образца живой речи используйте следующий запуск. [Набор записей](../examples/recorded/)
-
-```powershell
-docker run --rm --network none `
-  --mount "type=bind,source=$($PWD.Path),target=/work,readonly" `
-  voice-processing-metrics:local python /opt/voice-metrics/score_quality.py --dataset recorded |
-  Set-Content -Encoding utf8 build/recorded-quality-metrics.json
-if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
-```
-
-Для своей записи разложите файлы так же: `reference.wav` лежит в `recorded/`, а `received-bypass.wav` и `received-rnnoise.wav` — в подпапках `g711/`, `amr-wb/` и `evs/`. Если набор расположен отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Отчёт для синтетической речи](../examples/quality-metrics.json) · [Отчёт для живой речи](../examples/recorded/quality-metrics.json)
+Для своей записи используйте структуру `examples/recorded/`. В корне набора лежит `reference.wav`, а в папке каждого кодека — `received-bypass.wav`, `received-rnnoise.wav` и `received-webrtc-ns.wav`. Если набор расположен отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Отчёт для синтетической речи](../examples/quality-metrics.json) · [Отчёт для живой речи](../examples/recorded/quality-metrics.json)
