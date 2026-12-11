@@ -1,4 +1,4 @@
-"""Compare PCM bypass, RNNoise and WebRTC NS on otherwise identical SIP calls."""
+"""Compare PCM bypass, RNNoise, WebRTC NS and DeepFilterNet3 over SIP."""
 
 import argparse
 import hashlib
@@ -18,7 +18,7 @@ from verify_call import CODEC, capture, codec_profile, run_call, verify_speech_r
 ROOT = Path('/work')
 RESULTS = ROOT / 'build' / ('evs' if CODEC == 'evs' else f'compare-{CODEC}')
 RATE = 8000
-MODES = ('bypass', 'rnnoise', 'webrtc-ns')
+MODES = ('bypass', 'rnnoise', 'webrtc-ns', 'deepfilter')
 # В эталоне есть тишина до и после фразы. После добавления шума
 # начальный участок позволяет измерить фон без вклада речи.
 PREFIX = int(1.6 * RATE)
@@ -104,22 +104,24 @@ def run_mode(mode, results):
     assert codes == (0, 0), f'Client exit codes: {codes}'
     report = verify_path(packets)
     counters = re.search(
-        r'speech_frames=(\d+) rnnoise_blocks=(\d+) webrtc_ns_blocks=(\d+) '
+        r'speech_frames=(\d+) rnnoise_blocks=(\d+) webrtc_ns_blocks=(\d+) deepfilter_blocks=(\d+) '
         r'filter_errors=(\d+) timed_frames=(\d+) processing_mean_us=([\d.eE+-]+) '
         r'processing_p95_us=([\d.eE+-]+) processing_max_us=([\d.eE+-]+)',
         (folder / 'rnnoise_service.log').read_text(),
     )
     assert counters, 'Missing media service counters'
-    frames, rnnoise_blocks, webrtc_blocks, errors, timed = map(int, counters.groups()[:5])
-    mean, p95, maximum = map(float, counters.groups()[5:])
+    frames, rnnoise_blocks, webrtc_blocks, deepfilter_blocks, errors, timed = map(int, counters.groups()[:6])
+    mean, p95, maximum = map(float, counters.groups()[6:])
     assert frames > 0 and errors == 0 and 0 < timed <= frames
     assert rnnoise_blocks == (2 * frames if mode == 'rnnoise' else 0)
     assert webrtc_blocks == (2 * frames if mode == 'webrtc-ns' else 0)
+    assert deepfilter_blocks == (2 * frames if mode == 'deepfilter' else 0)
     assert 0 <= mean <= maximum and 0 <= p95 <= maximum
     return report | {
         'speech_frames': frames,
         'rnnoise_blocks': rnnoise_blocks,
         'webrtc_ns_blocks': webrtc_blocks,
+        'deepfilter_blocks': deepfilter_blocks,
         'processing_us_per_20ms_frame': {
             'sample_count': timed, 'mean': mean, 'p95': p95, 'max': maximum,
         },

@@ -103,7 +103,11 @@ if __name__ == '__main__':
                         help='Dataset to score (may be repeated, defaults to synthetic)')
     parser.add_argument('--include-webrtc', action='store_true',
                         help='Also score the webrtc-ns recordings')
+    parser.add_argument('--include-deepfilter', action='store_true',
+                        help='Also score the deepfilter recordings')
     args = parser.parse_args()
     datasets = dict.fromkeys(args.dataset or ['synthetic'])
     modes = ('bypass', 'rnnoise', 'webrtc-ns') if args.include_webrtc else ('bypass', 'rnnoise')
+    if args.include_deepfilter:
+        modes += ('deepfilter',)
     print(json.dumps(evaluate(args.examples_dir, args.model, datasets, modes), indent=2, allow_nan=False))

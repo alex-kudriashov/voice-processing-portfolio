@@ -1,4 +1,12 @@
-# Первый этап собирает PJSIP для локальных звонков без звуковой карты и видео.
+# Собираем синхронный C API libDF из официального релиза.
+FROM rust:1.79-bookworm AS deepfilter
+COPY build/deepfilternet-0.5.6.tar.gz /tmp/deepfilternet.tar.gz
+WORKDIR /opt/deepfilter
+RUN tar -xzf /tmp/deepfilternet.tar.gz --strip-components=1 \
+    && cargo rustc --locked --release -j 6 -p deep_filter \
+        --no-default-features --features capi --lib --crate-type cdylib
+
+# Собираем PJSIP для локальных звонков без звуковой карты и видео.
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential pkg-config uuid-dev libopencore-amrwb-dev libvo-amrwbenc-dev
@@ -37,9 +45,10 @@ RUN gcc -std=c99 -O2 -DRELEASE -I/opt/evs/c-code/lib_com \
         --keep-global-symbol=evs_reference_encode --keep-global-symbol=evs_reference_decode /tmp/evs_codec.o
 COPY wav_call.cpp /tmp/wav_call.cpp
 COPY lab/rnnoise_service.cpp /tmp/lab/rnnoise_service.cpp
+COPY --from=deepfilter /opt/deepfilter/target/release/libdf.so /usr/local/lib/
 RUN PKG_CONFIG_PATH=/opt/pjproject/lib/pkgconfig:/opt/rnnoise/lib/pkgconfig sh -ec \
     'g++ -std=c++17 /tmp/wav_call.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/wav_call $(pkg-config --static --cflags --libs libpjproject) && \
-     g++ -O2 -std=c++17 /tmp/lab/rnnoise_service.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/rnnoise_service $(pkg-config --static --cflags --libs libpjproject rnnoise webrtc-audio-processing)'
+     g++ -O2 -std=c++17 /tmp/lab/rnnoise_service.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/rnnoise_service $(pkg-config --static --cflags --libs libpjproject rnnoise webrtc-audio-processing) -L/usr/local/lib -ldf'
 
 # Финальный образ содержит приложения и службы стенда. Компилятор остаётся
 # на этапе сборки. Команда по умолчанию проверяет маршрут без RNNoise.
@@ -50,6 +59,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=applications /tmp/wav_call /usr/local/bin/wav_call
 COPY --from=applications /tmp/rnnoise_service /usr/local/bin/rnnoise_service
+COPY --from=deepfilter /opt/deepfilter/target/release/libdf.so /usr/local/lib/
+COPY --from=deepfilter /opt/deepfilter/models/DeepFilterNet3_onnx.tar.gz /opt/voip-lab/
+RUN ldconfig
 COPY lab/kamailio.cfg lab/rtpengine.conf /opt/voip-lab/
 COPY lab/verify_call.py lab/compare_rnnoise.py /opt/voip-lab/
 CMD ["python3", "/opt/voip-lab/verify_call.py"]

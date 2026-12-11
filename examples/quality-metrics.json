@@ -46,6 +46,17 @@
               "ovrl": 2.4791,
               "windows": 15
             }
+          },
+          "deepfilter": {
+            "wav": "synthetic/g711/deepfilter/received.wav",
+            "sha256": "953d4b59633da5cbbae443a5ffdc9f094f486ae30570b77120a7b602cf8bfe12",
+            "pesq_nb": 2.1924,
+            "dnsmos": {
+              "sig": 3.2133,
+              "bak": 3.924,
+              "ovrl": 2.9208,
+              "windows": 15
+            }
           }
         },
         "amr-wb": {
@@ -62,23 +73,34 @@
           },
           "rnnoise": {
             "wav": "synthetic/amr-wb/rnnoise/received.wav",
-            "sha256": "fcf6b472c803c794f1a720ea4e467bd0aaa07811fa2337730e10168a3bdc0309",
-            "pesq_nb": 2.2779,
+            "sha256": "1a5b22baedbffb5fe317702857529d1303205cd77e27890b0ea3f7530864b5c2",
+            "pesq_nb": 2.2954,
             "dnsmos": {
-              "sig": 3.2191,
-              "bak": 3.9537,
-              "ovrl": 2.9233,
+              "sig": 3.217,
+              "bak": 3.8956,
+              "ovrl": 2.8972,
               "windows": 15
             }
           },
           "webrtc-ns": {
             "wav": "synthetic/amr-wb/webrtc-ns/received.wav",
-            "sha256": "9d1428dc82ae6a38fdbbab12d6914243cd4f0ae4bc1c50266e7b1088ed53634c",
-            "pesq_nb": 2.2145,
+            "sha256": "fac0e95d00a2dec949c8f4d128bf74b7ca21897efd278fa416d4f2bf78a5c7d1",
+            "pesq_nb": 2.2154,
             "dnsmos": {
-              "sig": 3.377,
-              "bak": 3.2553,
-              "ovrl": 2.7064,
+              "sig": 3.4039,
+              "bak": 3.1119,
+              "ovrl": 2.649,
+              "windows": 15
+            }
+          },
+          "deepfilter": {
+            "wav": "synthetic/amr-wb/deepfilter/received.wav",
+            "sha256": "0735767266ed5776961ab72de9fe7066f83f0e21716281ae56381a321d763247",
+            "pesq_nb": 2.4083,
+            "dnsmos": {
+              "sig": 3.3556,
+              "bak": 4.1174,
+              "ovrl": 3.1221,
               "windows": 15
             }
           }
@@ -97,23 +119,34 @@
           },
           "rnnoise": {
             "wav": "synthetic/evs/rnnoise/received.wav",
-            "sha256": "ab5b6090849e19c113ea626a39ef87e25391369a0a07f8aa2933de1272d46165",
-            "pesq_nb": 2.2664,
+            "sha256": "a56f97f1bb4f42e9b70041bf7205f4bddfa3d1face794f8b316939d620a5fb19",
+            "pesq_nb": 2.2667,
             "dnsmos": {
-              "sig": 3.3448,
-              "bak": 4.0814,
-              "ovrl": 3.0943,
+              "sig": 3.3318,
+              "bak": 4.0557,
+              "ovrl": 3.073,
               "windows": 15
             }
           },
           "webrtc-ns": {
             "wav": "synthetic/evs/webrtc-ns/received.wav",
-            "sha256": "789f553b98fb7a1041e4bb69c2c5a39e44f9a41d04da7a841252e3bfed769899",
-            "pesq_nb": 1.9991,
+            "sha256": "bb00d80e61d5ec155709207c3f1b3c56d0d21020ae3c7e48e83b1485e2c5ec04",
+            "pesq_nb": 2.002,
             "dnsmos": {
-              "sig": 3.4427,
-              "bak": 3.2048,
-              "ovrl": 2.7453,
+              "sig": 3.4311,
+              "bak": 3.2155,
+              "ovrl": 2.7378,
+              "windows": 15
+            }
+          },
+          "deepfilter": {
+            "wav": "synthetic/evs/deepfilter/received.wav",
+            "sha256": "30ea13abe6627ee5e5e0a07b7d8fbe33953b932a1fd0ce10647075cd8e7c60ba",
+            "pesq_nb": 2.2331,
+            "dnsmos": {
+              "sig": 3.2667,
+              "bak": 4.1161,
+              "ovrl": 3.0423,
               "windows": 15
             }
           }

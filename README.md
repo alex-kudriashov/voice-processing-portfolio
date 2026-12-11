@@ -1,6 +1,6 @@
 # Обработка речи в реальном времени на C++
 
-Учебный проект Александра Кудряшова по VoIP и обработке речи. Стенд показывает полный путь звука от входного WAV через SIP-вызов и RTP до записи на принимающей стороне. На одном входном сигнале можно сравнить G.711, AMR‑WB и EVS в трёх режимах — bypass, RNNoise и WebRTC Noise Suppression.
+Учебный проект Александра Кудряшова по VoIP и обработке речи. Стенд показывает полный путь звука от входного WAV через SIP-вызов и RTP до записи на принимающей стороне. На одном входном сигнале можно сравнить G.711, AMR‑WB и EVS в четырёх режимах: bypass, RNNoise, WebRTC NS и DeepFilterNet3.
 
 ## Архитектура решения
 
@@ -38,7 +38,7 @@ flowchart LR
 - Два клиента PJSUA2 из одного C++-приложения. Отправитель передаёт WAV, приёмник автоматически отвечает и записывает звук.
 - Маршрутизация SIP через Kamailio и передача RTP через `rtpengine`.
 - Выбор G.711 PCMU, AMR‑WB или EVS Primary WB 13,2 кбит/с для всего звонка.
-- Обработка PCM на 48 кГц в направлении к приёмнику. Один медиапорт поддерживает bypass, RNNoise и WebRTC NS в режиме Moderate.
+- Обработка PCM на 48 кГц в направлении к приёмнику. Один медиапорт поддерживает bypass, RNNoise, WebRTC NS в режиме Moderate и DeepFilterNet3 через C API libDF.
 - Автоматическая проверка SDP, типа полезной нагрузки и меток времени RTP. Для EVS дополнительно проверяется профиль Compact.
 - Анализ захватов по SSRC. Скрипт считает пропуски номеров пакетов, дубли, перестановки и джиттер до и после `rtpengine`.
 - Оценка фона, SI‑SDR, PESQ NB и DNSMOS P.835 и замер времени обработки кадра PCM.
@@ -55,30 +55,36 @@ PESQ рассчитан в узкополосном режиме на 8 кГц �
 
 | Речь | Кодек | Режим | PESQ NB | DNSMOS OVRL | SI‑SDR, дБ | Фон, dBFS | Среднее, мкс | p95, мкс |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | Bypass | 1,87 | 1,72 | 4,98 | −30,40 | 0,36 | 0,50 |
-| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | RNNoise | 2,61 | 2,65 | 7,59 | −77,93 | 198,23 | 326,42 |
-| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | WebRTC NS | 2,13 | 2,48 | 6,40 | −42,28 | 80,89 | 161,75 |
-| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | Bypass | 1,99 | 1,72 | 0,65 | −33,61 | 0,16 | 0,32 |
-| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | RNNoise | 2,28 | 2,92 | 0,20 | −55,67 | 197,00 | 353,08 |
-| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | WebRTC NS | 2,21 | 2,71 | 2,06 | −45,29 | 69,26 | 145,73 |
-| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | Bypass | 2,00 | 2,37 | 3,50 | −31,17 | 0,16 | 0,32 |
-| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | RNNoise | 2,27 | 3,09 | 3,45 | −94,84 | 183,70 | 238,61 |
-| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | WebRTC NS | 2,00 | 2,75 | 4,04 | −43,55 | 67,05 | 90,17 |
-| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | Bypass | 1,42 | 1,46 | 5,03 | −29,72 | 0,21 | 0,39 |
-| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | RNNoise | 1,90 | 2,30 | 9,02 | −77,72 | 249,28 | 530,55 |
-| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | WebRTC NS | 1,42 | 2,42 | 6,38 | −41,61 | 70,99 | 107,97 |
-| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | Bypass | 1,49 | 1,75 | 2,41 | −33,07 | 0,22 | 0,41 |
-| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | RNNoise | 2,01 | 2,38 | 2,38 | −52,01 | 188,76 | 246,01 |
-| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | WebRTC NS | 1,50 | 2,23 | 2,93 | −44,71 | 68,41 | 144,93 |
-| Живая | [EVS](examples/recorded/evs/comparison.json) | Bypass | 1,46 | 1,62 | 3,95 | −30,61 | 0,15 | 0,31 |
-| Живая | [EVS](examples/recorded/evs/comparison.json) | RNNoise | 1,98 | 2,56 | 4,41 | −92,85 | 189,76 | 305,81 |
-| Живая | [EVS](examples/recorded/evs/comparison.json) | WebRTC NS | 1,40 | 2,26 | 3,79 | −42,44 | 65,21 | 86,65 |
+| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | Bypass | 1,87 | 1,72 | 4,98 | −30,40 | 0,25 | 0,43 |
+| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | RNNoise | 2,61 | 2,65 | 7,59 | −77,93 | 231,54 | 489,33 |
+| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | WebRTC NS | 2,13 | 2,48 | 6,40 | −42,28 | 77,02 | 152,59 |
+| Синтетическая | [G.711 PCMU](examples/synthetic/g711/comparison.json) | DeepFilterNet3 | 2,19 | 2,92 | 9,23 | −200,00 | 1132,45 | 1871,70 |
+| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | Bypass | 1,99 | 1,72 | 0,65 | −33,61 | 0,26 | 0,45 |
+| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | RNNoise | 2,30 | 2,90 | 0,18 | −58,60 | 214,99 | 441,22 |
+| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | WebRTC NS | 2,22 | 2,65 | 1,99 | −45,43 | 73,36 | 153,54 |
+| Синтетическая | [AMR‑WB](examples/synthetic/amr-wb/comparison.json) | DeepFilterNet3 | 2,41 | 3,12 | 1,90 | −83,34 | 1187,04 | 1948,25 |
+| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | Bypass | 2,00 | 2,37 | 3,50 | −31,17 | 0,21 | 0,39 |
+| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | RNNoise | 2,27 | 3,07 | 3,45 | −94,76 | 219,34 | 484,29 |
+| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | WebRTC NS | 2,00 | 2,74 | 4,03 | −43,43 | 88,47 | 178,96 |
+| Синтетическая | [EVS](examples/synthetic/evs/comparison.json) | DeepFilterNet3 | 2,23 | 3,04 | 4,92 | −96,15 | 1147,09 | 1718,33 |
+| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | Bypass | 1,42 | 1,46 | 5,03 | −29,72 | 0,27 | 0,44 |
+| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | RNNoise | 1,90 | 2,30 | 9,02 | −77,72 | 214,68 | 482,89 |
+| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | WebRTC NS | 1,42 | 2,44 | 6,38 | −41,61 | 72,22 | 101,68 |
+| Живая | [G.711 PCMU](examples/recorded/g711/comparison.json) | DeepFilterNet3 | 2,01 | 2,33 | 11,26 | −200,00 | 1200,09 | 1973,04 |
+| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | Bypass | 1,49 | 1,75 | 2,41 | −33,07 | 0,26 | 0,42 |
+| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | RNNoise | 2,01 | 2,43 | 2,39 | −52,10 | 213,60 | 399,05 |
+| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | WebRTC NS | 1,50 | 2,13 | 2,96 | −44,64 | 93,97 | 190,97 |
+| Живая | [AMR‑WB](examples/recorded/amr-wb/comparison.json) | DeepFilterNet3 | 2,20 | 2,44 | 3,71 | −83,31 | 1149,49 | 1911,30 |
+| Живая | [EVS](examples/recorded/evs/comparison.json) | Bypass | 1,46 | 1,62 | 3,95 | −30,61 | 0,26 | 0,42 |
+| Живая | [EVS](examples/recorded/evs/comparison.json) | RNNoise | 1,98 | 2,56 | 4,41 | −92,81 | 186,71 | 253,66 |
+| Живая | [EVS](examples/recorded/evs/comparison.json) | WebRTC NS | 1,43 | 2,37 | 4,20 | −42,34 | 86,87 | 184,52 |
+| Живая | [EVS](examples/recorded/evs/comparison.json) | DeepFilterNet3 | 1,90 | 2,47 | 4,68 | −96,16 | 1107,56 | 1886,50 |
 
 Время указано на один входной PCM-кадр длительностью 20 мс. Среднее и p95 включают копирование PCM, преобразование отсчётов и обработку фильтром. Для bypass измеряется копирование кадра. Методика замера описана в [руководстве по оценке](docs/evaluation.md#сравнение-записей).
 
-RNNoise дал более высокий PESQ NB во всех шести сочетаниях речи и кодека. WebRTC NS получил более высокий SI‑SDR на AMR‑WB в обоих наборах и на EVS в синтетическом наборе. Оба фильтра повысили DNSMOS OVRL относительно bypass во всех шести сочетаниях.
+DeepFilterNet3 показал лучший SI‑SDR в пяти из шести сочетаний. На синтетической речи с AMR‑WB наибольшее значение у WebRTC NS (1,99 против 1,90 дБ). По PESQ NB DeepFilterNet3 лидировал в трёх сочетаниях, RNNoise — в остальных трёх. На живой речи с G.711 выбор метрики меняет лидера: DeepFilterNet3 получил лучшие SI‑SDR (11,26 дБ) и PESQ NB (2,01), а WebRTC NS — лучший DNSMOS OVRL (2,44 против 2,33). Значение −200 dBFS в строках DeepFilterNet3 для G.711 обозначает нижний предел расчёта при нулевых отсчётах в окне перед речью.
 
-В этом прогоне p95 WebRTC NS составил **87–162 мкс**, а p95 RNNoise — **239–531 мкс** на кадр. Замеры относятся к локальному запуску, в котором каждый набор из трёх режимов выполнялся на одной vCPU Docker.
+В этом прогоне p95 составил **1,72–1,97 мс** на кадр у DeepFilterNet3, **0,25–0,49 мс** у RNNoise и **0,10–0,19 мс** у WebRTC NS. Для каждого сочетания записи и кодека четыре режима выполнялись по очереди на одной vCPU Docker. Исходные записи на 8 кГц ограничивают выводы о качестве широкополосной речи.
 
 ## Технологии
 
@@ -87,7 +93,7 @@ RNNoise дал более высокий PESQ NB во всех шести соч
 | Приложения | C++17, PJSIP / PJSUA2, PJMEDIA |
 | Сигнализация и транспорт | SIP, SDP, RTP, Kamailio, rtpengine |
 | Кодеки | G.711 PCMU, AMR‑WB, EVS Primary WB, адаптер EVS для PJMEDIA |
-| Обработка речи | RNNoise 0.2, WebRTC Audio Processing 0.3, PCM 48 кГц |
+| Обработка речи | RNNoise 0.2, WebRTC Audio Processing 0.3, DeepFilterNet3 (libDF 0.5.6), PCM 48 кГц |
 | Проверка | Python, NumPy, SoX, eSpeak NG, Node.js, Wireshark, PESQ, DNSMOS, ONNX Runtime |
 | Сборка и запуск | Docker, Debian 12 |
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Записи SIP-звонков через G.711, AMR-WB и EVS без фильтра, с RNNoise и с WebRTC Noise Suppression.">
+  <meta name="description" content="Записи SIP-звонков через G.711, AMR-WB и EVS без фильтра, с RNNoise, WebRTC NS и DeepFilterNet3.">
   <title>Сравнение шумоподавления в звонках</title>
   <style>
     :root {
@@ -79,6 +79,7 @@
     }
     .track.filtered { background: #eaf5ee; border-color: #d6e7dd; }
     .track.webrtc { background: #edf2fb; border-color: #d6e1f3; }
+    .track.deepfilter { background: #f4eef8; border-color: #e6d9ee; }
     .track.reference { background: white; border-color: var(--line); }
     .reference audio { max-width: 34rem; }
     .track h3, .track h4 { margin: 0; font-size: .875rem; font-weight: 650; color: var(--ink); }
@@ -103,7 +104,7 @@
   <header class="hero">
     <div class="wrap">
       <h1>Сравнение шумоподавления в звонках</h1>
-      <p>Послушайте звонки без фильтра, с RNNoise и с WebRTC NS. Сравните фон перед первой фразой и звучание голоса при одинаковой громкости плеера.</p>
+      <p>Послушайте звонки без фильтра, с RNNoise, WebRTC NS и DeepFilterNet3. Сравните фон перед первой фразой и звучание голоса при одинаковой громкости плеера.</p>
       <nav aria-label="Разделы демонстрации">
         <a href="#synthetic">Синтетическая речь</a>
         <a href="#recorded">Живая речь</a>
@@ -126,8 +127,8 @@
         <h3>G.711 PCMU</h3>
         <div class="tracks">
           <div class="track">
-            <h4>Без RNNoise</h4>
-            <audio controls preload="none" aria-label="Синтетическая речь, G.711, без RNNoise" src="examples/synthetic/g711/bypass/received.wav"></audio>
+            <h4>Без фильтра</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, G.711, без фильтра" src="examples/synthetic/g711/bypass/received.wav"></audio>
           </div>
           <div class="track filtered">
             <h4>С RNNoise</h4>
@@ -137,14 +138,18 @@
             <h4>С WebRTC NS</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, G.711, с WebRTC NS" src="examples/synthetic/g711/webrtc-ns/received.wav"></audio>
           </div>
+          <div class="track deepfilter">
+            <h4>С DeepFilterNet3</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, G.711, с DeepFilterNet3" src="examples/synthetic/g711/deepfilter/received.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>AMR‑WB</h3>
         <div class="tracks">
           <div class="track">
-            <h4>Без RNNoise</h4>
-            <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, без RNNoise" src="examples/synthetic/amr-wb/bypass/received.wav"></audio>
+            <h4>Без фильтра</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, без фильтра" src="examples/synthetic/amr-wb/bypass/received.wav"></audio>
           </div>
           <div class="track filtered">
             <h4>С RNNoise</h4>
@@ -154,14 +159,18 @@
             <h4>С WebRTC NS</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, с WebRTC NS" src="examples/synthetic/amr-wb/webrtc-ns/received.wav"></audio>
           </div>
+          <div class="track deepfilter">
+            <h4>С DeepFilterNet3</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, с DeepFilterNet3" src="examples/synthetic/amr-wb/deepfilter/received.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>EVS</h3>
         <div class="tracks">
           <div class="track">
-            <h4>Без RNNoise</h4>
-            <audio controls preload="none" aria-label="Синтетическая речь, EVS, без RNNoise" src="examples/synthetic/evs/bypass/received.wav"></audio>
+            <h4>Без фильтра</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, EVS, без фильтра" src="examples/synthetic/evs/bypass/received.wav"></audio>
           </div>
           <div class="track filtered">
             <h4>С RNNoise</h4>
@@ -170,6 +179,10 @@
           <div class="track webrtc">
             <h4>С WebRTC NS</h4>
             <audio controls preload="none" aria-label="Синтетическая речь, EVS, с WebRTC NS" src="examples/synthetic/evs/webrtc-ns/received.wav"></audio>
+          </div>
+          <div class="track deepfilter">
+            <h4>С DeepFilterNet3</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, EVS, с DeepFilterNet3" src="examples/synthetic/evs/deepfilter/received.wav"></audio>
           </div>
         </div>
       </article>
@@ -188,8 +201,8 @@
         <h3>G.711 PCMU</h3>
         <div class="tracks">
           <div class="track">
-            <h4>Без RNNoise</h4>
-            <audio controls preload="none" aria-label="Живая речь, G.711, без RNNoise" src="examples/recorded/g711/received-bypass.wav"></audio>
+            <h4>Без фильтра</h4>
+            <audio controls preload="none" aria-label="Живая речь, G.711, без фильтра" src="examples/recorded/g711/received-bypass.wav"></audio>
           </div>
           <div class="track filtered">
             <h4>С RNNoise</h4>
@@ -199,14 +212,18 @@
             <h4>С WebRTC NS</h4>
             <audio controls preload="none" aria-label="Живая речь, G.711, с WebRTC NS" src="examples/recorded/g711/received-webrtc-ns.wav"></audio>
           </div>
+          <div class="track deepfilter">
+            <h4>С DeepFilterNet3</h4>
+            <audio controls preload="none" aria-label="Живая речь, G.711, с DeepFilterNet3" src="examples/recorded/g711/received-deepfilter.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>AMR‑WB</h3>
         <div class="tracks">
           <div class="track">
-            <h4>Без RNNoise</h4>
-            <audio controls preload="none" aria-label="Живая речь, AMR-WB, без RNNoise" src="examples/recorded/amr-wb/received-bypass.wav"></audio>
+            <h4>Без фильтра</h4>
+            <audio controls preload="none" aria-label="Живая речь, AMR-WB, без фильтра" src="examples/recorded/amr-wb/received-bypass.wav"></audio>
           </div>
           <div class="track filtered">
             <h4>С RNNoise</h4>
@@ -216,14 +233,18 @@
             <h4>С WebRTC NS</h4>
             <audio controls preload="none" aria-label="Живая речь, AMR-WB, с WebRTC NS" src="examples/recorded/amr-wb/received-webrtc-ns.wav"></audio>
           </div>
+          <div class="track deepfilter">
+            <h4>С DeepFilterNet3</h4>
+            <audio controls preload="none" aria-label="Живая речь, AMR-WB, с DeepFilterNet3" src="examples/recorded/amr-wb/received-deepfilter.wav"></audio>
+          </div>
         </div>
       </article>
       <article class="codec">
         <h3>EVS</h3>
         <div class="tracks">
           <div class="track">
-            <h4>Без RNNoise</h4>
-            <audio controls preload="none" aria-label="Живая речь, EVS, без RNNoise" src="examples/recorded/evs/received-bypass.wav"></audio>
+            <h4>Без фильтра</h4>
+            <audio controls preload="none" aria-label="Живая речь, EVS, без фильтра" src="examples/recorded/evs/received-bypass.wav"></audio>
           </div>
           <div class="track filtered">
             <h4>С RNNoise</h4>
@@ -233,36 +254,46 @@
             <h4>С WebRTC NS</h4>
             <audio controls preload="none" aria-label="Живая речь, EVS, с WebRTC NS" src="examples/recorded/evs/received-webrtc-ns.wav"></audio>
           </div>
+          <div class="track deepfilter">
+            <h4>С DeepFilterNet3</h4>
+            <audio controls preload="none" aria-label="Живая речь, EVS, с DeepFilterNet3" src="examples/recorded/evs/received-deepfilter.wav"></audio>
+          </div>
         </div>
       </article>
     </section>
     <section id="results" aria-labelledby="results-title">
       <h2 id="results-title">Результаты измерений</h2>
       <p>Время обработки указано в микросекундах на кадр PCM длительностью 20 мс.</p>
-      <div class="table-scroll" tabindex="0" role="region" aria-label="Сравнение трёх режимов">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Сравнение четырёх режимов">
         <table>
           <thead>
             <tr><th scope="col">Речь</th><th scope="col">Кодек</th><th scope="col">Режим</th><th scope="col" class=number>PESQ NB</th><th scope="col" class=number>DNSMOS OVRL</th><th scope="col" class=number>SI‑SDR, дБ</th><th scope="col" class=number>Фон, dBFS</th><th scope="col" class=number>Среднее, мкс</th><th scope="col" class=number>p95, мкс</th></tr>
           </thead>
           <tbody>
-            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>Bypass</td><td class=number>1,87</td><td class=number>1,72</td><td class=number>4,98</td><td class=number>−30,40</td><td class=number>0,36</td><td class=number>0,50</td></tr>
-            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>RNNoise</td><td class=number>2,61</td><td class=number>2,65</td><td class=number>7,59</td><td class=number>−77,93</td><td class=number>198,23</td><td class=number>326,42</td></tr>
-            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>WebRTC NS</td><td class=number>2,13</td><td class=number>2,48</td><td class=number>6,40</td><td class=number>−42,28</td><td class=number>80,89</td><td class=number>161,75</td></tr>
-            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>Bypass</td><td class=number>1,99</td><td class=number>1,72</td><td class=number>0,65</td><td class=number>−33,61</td><td class=number>0,16</td><td class=number>0,32</td></tr>
-            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>RNNoise</td><td class=number>2,28</td><td class=number>2,92</td><td class=number>0,20</td><td class=number>−55,67</td><td class=number>197,00</td><td class=number>353,08</td></tr>
-            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>WebRTC NS</td><td class=number>2,21</td><td class=number>2,71</td><td class=number>2,06</td><td class=number>−45,29</td><td class=number>69,26</td><td class=number>145,73</td></tr>
-            <tr><td>Синтетическая</td><td>EVS</td><td>Bypass</td><td class=number>2,00</td><td class=number>2,37</td><td class=number>3,50</td><td class=number>−31,17</td><td class=number>0,16</td><td class=number>0,32</td></tr>
-            <tr><td>Синтетическая</td><td>EVS</td><td>RNNoise</td><td class=number>2,27</td><td class=number>3,09</td><td class=number>3,45</td><td class=number>−94,84</td><td class=number>183,70</td><td class=number>238,61</td></tr>
-            <tr><td>Синтетическая</td><td>EVS</td><td>WebRTC NS</td><td class=number>2,00</td><td class=number>2,75</td><td class=number>4,04</td><td class=number>−43,55</td><td class=number>67,05</td><td class=number>90,17</td></tr>
-            <tr><td>Живая</td><td>G.711 PCMU</td><td>Bypass</td><td class=number>1,42</td><td class=number>1,46</td><td class=number>5,03</td><td class=number>−29,72</td><td class=number>0,21</td><td class=number>0,39</td></tr>
-            <tr><td>Живая</td><td>G.711 PCMU</td><td>RNNoise</td><td class=number>1,90</td><td class=number>2,30</td><td class=number>9,02</td><td class=number>−77,72</td><td class=number>249,28</td><td class=number>530,55</td></tr>
-            <tr><td>Живая</td><td>G.711 PCMU</td><td>WebRTC NS</td><td class=number>1,42</td><td class=number>2,42</td><td class=number>6,38</td><td class=number>−41,61</td><td class=number>70,99</td><td class=number>107,97</td></tr>
-            <tr><td>Живая</td><td>AMR‑WB</td><td>Bypass</td><td class=number>1,49</td><td class=number>1,75</td><td class=number>2,41</td><td class=number>−33,07</td><td class=number>0,22</td><td class=number>0,41</td></tr>
-            <tr><td>Живая</td><td>AMR‑WB</td><td>RNNoise</td><td class=number>2,01</td><td class=number>2,38</td><td class=number>2,38</td><td class=number>−52,01</td><td class=number>188,76</td><td class=number>246,01</td></tr>
-            <tr><td>Живая</td><td>AMR‑WB</td><td>WebRTC NS</td><td class=number>1,50</td><td class=number>2,23</td><td class=number>2,93</td><td class=number>−44,71</td><td class=number>68,41</td><td class=number>144,93</td></tr>
-            <tr><td>Живая</td><td>EVS</td><td>Bypass</td><td class=number>1,46</td><td class=number>1,62</td><td class=number>3,95</td><td class=number>−30,61</td><td class=number>0,15</td><td class=number>0,31</td></tr>
-            <tr><td>Живая</td><td>EVS</td><td>RNNoise</td><td class=number>1,98</td><td class=number>2,56</td><td class=number>4,41</td><td class=number>−92,85</td><td class=number>189,76</td><td class=number>305,81</td></tr>
-            <tr><td>Живая</td><td>EVS</td><td>WebRTC NS</td><td class=number>1,40</td><td class=number>2,26</td><td class=number>3,79</td><td class=number>−42,44</td><td class=number>65,21</td><td class=number>86,65</td></tr>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>Bypass</td><td class=number>1,87</td><td class=number>1,72</td><td class=number>4,98</td><td class=number>−30,40</td><td class=number>0,25</td><td class=number>0,43</td></tr>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>RNNoise</td><td class=number>2,61</td><td class=number>2,65</td><td class=number>7,59</td><td class=number>−77,93</td><td class=number>231,54</td><td class=number>489,33</td></tr>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>WebRTC NS</td><td class=number>2,13</td><td class=number>2,48</td><td class=number>6,40</td><td class=number>−42,28</td><td class=number>77,02</td><td class=number>152,59</td></tr>
+            <tr><td>Синтетическая</td><td>G.711 PCMU</td><td>DeepFilterNet3</td><td class=number>2,19</td><td class=number>2,92</td><td class=number>9,23</td><td class=number>−200,00</td><td class=number>1132,45</td><td class=number>1871,70</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>Bypass</td><td class=number>1,99</td><td class=number>1,72</td><td class=number>0,65</td><td class=number>−33,61</td><td class=number>0,26</td><td class=number>0,45</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>RNNoise</td><td class=number>2,30</td><td class=number>2,90</td><td class=number>0,18</td><td class=number>−58,60</td><td class=number>214,99</td><td class=number>441,22</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>WebRTC NS</td><td class=number>2,22</td><td class=number>2,65</td><td class=number>1,99</td><td class=number>−45,43</td><td class=number>73,36</td><td class=number>153,54</td></tr>
+            <tr><td>Синтетическая</td><td>AMR‑WB</td><td>DeepFilterNet3</td><td class=number>2,41</td><td class=number>3,12</td><td class=number>1,90</td><td class=number>−83,34</td><td class=number>1187,04</td><td class=number>1948,25</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>Bypass</td><td class=number>2,00</td><td class=number>2,37</td><td class=number>3,50</td><td class=number>−31,17</td><td class=number>0,21</td><td class=number>0,39</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>RNNoise</td><td class=number>2,27</td><td class=number>3,07</td><td class=number>3,45</td><td class=number>−94,76</td><td class=number>219,34</td><td class=number>484,29</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>WebRTC NS</td><td class=number>2,00</td><td class=number>2,74</td><td class=number>4,03</td><td class=number>−43,43</td><td class=number>88,47</td><td class=number>178,96</td></tr>
+            <tr><td>Синтетическая</td><td>EVS</td><td>DeepFilterNet3</td><td class=number>2,23</td><td class=number>3,04</td><td class=number>4,92</td><td class=number>−96,15</td><td class=number>1147,09</td><td class=number>1718,33</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>Bypass</td><td class=number>1,42</td><td class=number>1,46</td><td class=number>5,03</td><td class=number>−29,72</td><td class=number>0,27</td><td class=number>0,44</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>RNNoise</td><td class=number>1,90</td><td class=number>2,30</td><td class=number>9,02</td><td class=number>−77,72</td><td class=number>214,68</td><td class=number>482,89</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>WebRTC NS</td><td class=number>1,42</td><td class=number>2,44</td><td class=number>6,38</td><td class=number>−41,61</td><td class=number>72,22</td><td class=number>101,68</td></tr>
+            <tr><td>Живая</td><td>G.711 PCMU</td><td>DeepFilterNet3</td><td class=number>2,01</td><td class=number>2,33</td><td class=number>11,26</td><td class=number>−200,00</td><td class=number>1200,09</td><td class=number>1973,04</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>Bypass</td><td class=number>1,49</td><td class=number>1,75</td><td class=number>2,41</td><td class=number>−33,07</td><td class=number>0,26</td><td class=number>0,42</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>RNNoise</td><td class=number>2,01</td><td class=number>2,43</td><td class=number>2,39</td><td class=number>−52,10</td><td class=number>213,60</td><td class=number>399,05</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>WebRTC NS</td><td class=number>1,50</td><td class=number>2,13</td><td class=number>2,96</td><td class=number>−44,64</td><td class=number>93,97</td><td class=number>190,97</td></tr>
+            <tr><td>Живая</td><td>AMR‑WB</td><td>DeepFilterNet3</td><td class=number>2,20</td><td class=number>2,44</td><td class=number>3,71</td><td class=number>−83,31</td><td class=number>1149,49</td><td class=number>1911,30</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>Bypass</td><td class=number>1,46</td><td class=number>1,62</td><td class=number>3,95</td><td class=number>−30,61</td><td class=number>0,26</td><td class=number>0,42</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>RNNoise</td><td class=number>1,98</td><td class=number>2,56</td><td class=number>4,41</td><td class=number>−92,81</td><td class=number>186,71</td><td class=number>253,66</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>WebRTC NS</td><td class=number>1,43</td><td class=number>2,37</td><td class=number>4,20</td><td class=number>−42,34</td><td class=number>86,87</td><td class=number>184,52</td></tr>
+            <tr><td>Живая</td><td>EVS</td><td>DeepFilterNet3</td><td class=number>1,90</td><td class=number>2,47</td><td class=number>4,68</td><td class=number>−96,16</td><td class=number>1107,56</td><td class=number>1886,50</td></tr>
           </tbody>
         </table>
       </div>

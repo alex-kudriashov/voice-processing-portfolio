@@ -20,6 +20,15 @@
 #include <string>
 #include <vector>
 
+// C ABI модуля libDF из DeepFilterNet v0.5.6 (libDF/src/capi.rs).
+extern "C" {
+struct DFState;
+DFState* df_create(const char* path, float attenuationLimitDb);
+std::size_t df_get_frame_length(DFState* state);
+float df_process_frame(DFState* state, float* input, float* output);
+void df_free(DFState* state);
+}
+
 namespace {
 
 // Частота внутреннего аудиомоста — 48 кГц. Преобразование
@@ -28,7 +37,7 @@ constexpr unsigned pcmRate = 48000;
 constexpr unsigned blockSamples = 480;
 constexpr unsigned frameSamples = 2 * blockSamples;
 constexpr unsigned frameBytes = frameSamples * sizeof(std::int16_t);
-enum class Filter { bypass, rnnoise, webrtcNs };
+enum class Filter { bypass, rnnoise, webrtcNs, deepfilter };
 
 struct FrameTiming {
     std::size_t count;
@@ -54,6 +63,11 @@ public:
                 webrtc_->noise_suppression()->Enable(true) != 0)
                 throw std::runtime_error("Cannot initialize WebRTC noise suppression");
         }
+        if (filter_ == Filter::deepfilter) {
+            deepfilter_.reset(df_create("/opt/voip-lab/DeepFilterNet3_onnx.tar.gz", 100.0f));
+            if (!deepfilter_ || df_get_frame_length(deepfilter_.get()) != blockSamples)
+                throw std::runtime_error("Cannot initialize the DeepFilterNet3 10 ms filter");
+        }
 
         pj::MediaFormatAudio format;
         format.init(PJMEDIA_FORMAT_PCM, pcmRate, 1, 20000, 16);
@@ -69,9 +83,9 @@ public:
         const auto started = std::chrono::steady_clock::now();
         std::memcpy(samples_.data(), frame.buf.data(), frameBytes);
         if (filter_ != Filter::bypass) {
-            // Оба фильтра принимают блоки по 10 мс. RNNoise использует
-            // шкалу int16, а float-интерфейс WebRTC — диапазон [-1, 1].
-            const float scale = filter_ == Filter::webrtcNs ? 32768.0f : 1.0f;
+            // Фильтры принимают блоки по 10 мс. RNNoise использует шкалу
+            // int16, а WebRTC и DeepFilterNet — диапазон [-1, 1].
+            const float scale = filter_ == Filter::rnnoise ? 1.0f : 32768.0f;
             for (unsigned offset = 0; offset < frameSamples; offset += blockSamples) {
                 std::array<float, blockSamples> block;
                 for (unsigned i = 0; i < blockSamples; ++i)
@@ -79,7 +93,7 @@ public:
                 if (filter_ == Filter::rnnoise) {
                     rnnoise_process_frame(rnnoise_.get(), block.data(), block.data());
                     rnnoiseBlocks.fetch_add(1, std::memory_order_relaxed);
-                } else {
+                } else if (filter_ == Filter::webrtcNs) {
                     const float* input = block.data();
                     float* output = block.data();
                     if (webrtc_->ProcessStream(&input, webrtcFormat_, webrtcFormat_, &output) != 0) {
@@ -87,6 +101,18 @@ public:
                         continue;
                     }
                     webrtcBlocks.fetch_add(1, std::memory_order_relaxed);
+                } else {
+                    // У libDF входной и выходной массивы должны быть отдельными.
+                    std::array<float, blockSamples> output;
+                    df_process_frame(deepfilter_.get(), block.data(), output.data());
+                    if (!std::all_of(output.begin(), output.end(), [](float sample) {
+                            return std::isfinite(sample);
+                        })) {
+                        filterErrors.fetch_add(1, std::memory_order_relaxed);
+                        continue;
+                    }
+                    block = output;
+                    deepfilterBlocks.fetch_add(1, std::memory_order_relaxed);
                 }
                 // Насыщение перед обратным преобразованием защищает от
                 // выхода результата фильтра за диапазон int16.
@@ -137,12 +163,14 @@ public:
     std::atomic<unsigned> receivedFrames{0};
     std::atomic<unsigned> rnnoiseBlocks{0};
     std::atomic<unsigned> webrtcBlocks{0};
+    std::atomic<unsigned> deepfilterBlocks{0};
     std::atomic<unsigned> filterErrors{0};
 
 private:
     Filter filter_;
     std::unique_ptr<DenoiseState, decltype(&rnnoise_destroy)> rnnoise_{nullptr, rnnoise_destroy};
     std::unique_ptr<webrtc::AudioProcessing> webrtc_;
+    std::unique_ptr<DFState, decltype(&df_free)> deepfilter_{nullptr, df_free};
     const webrtc::StreamConfig webrtcFormat_{pcmRate, 1, false};
     std::array<std::int16_t, frameSamples> samples_{};
     // Буфер на первые пять минут измерений. Аудиопоток пишет каждый
@@ -318,6 +346,7 @@ int run(Filter filter) {
     std::cout << "speech_frames=" << frames
               << " rnnoise_blocks=" << speech.rnnoiseBlocks.load()
               << " webrtc_ns_blocks=" << speech.webrtcBlocks.load()
+              << " deepfilter_blocks=" << speech.deepfilterBlocks.load()
               << " filter_errors=" << errors
               << " timed_frames=" << timings.count
               << " processing_mean_us=" << timings.meanUs
@@ -337,8 +366,10 @@ int main(int argc, char** argv) {
         filter = Filter::rnnoise;
     else if (mode == "webrtc-ns")
         filter = Filter::webrtcNs;
+    else if (mode == "deepfilter")
+        filter = Filter::deepfilter;
     else {
-        std::cerr << "Usage: rnnoise_service bypass|rnnoise|webrtc-ns\n";
+        std::cerr << "Usage: rnnoise_service bypass|rnnoise|webrtc-ns|deepfilter\n";
         return 2;
     }
     try {
