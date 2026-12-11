@@ -24,9 +24,9 @@ docker run --rm --network none --cap-drop ALL --cap-add NET_RAW `
 
 В `build/relay-<кодек>/` появятся `received.wav`, `sip-rtp.pcap`, `verification.json` и журналы процессов. `NET_RAW` нужен для захвата пакетов с loopback контейнера.
 
-## Сравнение bypass, RNNoise, WebRTC NS и DeepFilterNet3
+## Сравнение шумоподавления
 
-Для каждого из двух наборов в `examples/` есть эталон и зашумлённый вход. Сценарий использует одну и ту же пару WAV для всех кодеков и всех четырёх режимов.
+Для каждого из двух наборов в `examples/` есть эталон и зашумлённый вход. Сценарий использует одну и ту же пару WAV для всех кодеков и всех пяти режимов.
 
 ```powershell
 foreach ($dataset in 'synthetic', 'recorded') {
@@ -42,7 +42,7 @@ foreach ($dataset in 'synthetic', 'recorded') {
 }
 ```
 
-В `build/filter-benchmark/<набор>/<кодек>/` появятся WAV, захваты всех четырёх звонков и отчёт с SI‑SDR и временем обработки. Для своей короткой записи подготовьте моно WAV, PCM 16 бит, 8 кГц, и передайте `--speech-wav /work/путь.wav` вместо `--fixture-dir`. Скрипт добавит тестовый шум.
+В `build/filter-benchmark/<набор>/<кодек>/` появятся WAV, захваты всех пяти звонков и отчёт с SI‑SDR и временем обработки. Для своей короткой записи подготовьте моно WAV, PCM 16 бит, 8 кГц, и передайте `--speech-wav /work/путь.wav` вместо `--fixture-dir`. Скрипт добавит тестовый шум.
 
 ## Анализ захватов
 
@@ -62,9 +62,9 @@ New-Item -ItemType Directory -Force build | Out-Null
 docker run --rm --network none `
   --mount "type=bind,source=$($PWD.Path),target=/work,readonly" `
   voice-processing-metrics:local python /opt/voice-metrics/score_quality.py `
-  --dataset synthetic --dataset recorded --include-webrtc --include-deepfilter |
+  --dataset synthetic --dataset recorded --include-webrtc --include-deepfilter --include-speexdsp |
   Set-Content -Encoding utf8 build/quality-metrics.json
 if ($LASTEXITCODE -ne 0) { throw 'Оценка WAV завершилась ошибкой' }
 ```
 
-Для своей записи используйте структуру `examples/recorded/`. В корне набора лежит `reference.wav`, а в папке каждого кодека — файлы `received-<режим>.wav`, где режим принимает значения `bypass`, `rnnoise`, `webrtc-ns` и `deepfilter`. Если набор расположен отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Отчёт для синтетической речи](../examples/quality-metrics.json) · [Отчёт для живой речи](../examples/recorded/quality-metrics.json)
+Для своей записи используйте структуру `examples/recorded/`. В корне набора лежит `reference.wav`, а в папке каждого кодека — файлы `received-<режим>.wav`, где режим принимает значения `bypass`, `rnnoise`, `webrtc-ns`, `deepfilter` и `speexdsp`. Если набор расположен отдельно, передайте его родительскую папку внутри контейнера через `--examples-dir`. [Методика измерений](evaluation.md) · [Отчёт для синтетической речи](../examples/quality-metrics.json) · [Отчёт для живой речи](../examples/recorded/quality-metrics.json)

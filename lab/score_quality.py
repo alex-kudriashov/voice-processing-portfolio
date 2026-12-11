@@ -105,9 +105,13 @@ if __name__ == '__main__':
                         help='Also score the webrtc-ns recordings')
     parser.add_argument('--include-deepfilter', action='store_true',
                         help='Also score the deepfilter recordings')
+    parser.add_argument('--include-speexdsp', action='store_true',
+                        help='Also score the speexdsp recordings')
     args = parser.parse_args()
     datasets = dict.fromkeys(args.dataset or ['synthetic'])
     modes = ('bypass', 'rnnoise', 'webrtc-ns') if args.include_webrtc else ('bypass', 'rnnoise')
     if args.include_deepfilter:
         modes += ('deepfilter',)
+    if args.include_speexdsp:
+        modes += ('speexdsp',)
     print(json.dumps(evaluate(args.examples_dir, args.model, datasets, modes), indent=2, allow_nan=False))

@@ -9,12 +9,15 @@ RUN tar -xzf /tmp/deepfilternet.tar.gz --strip-components=1 \
 # Собираем PJSIP для локальных звонков без звуковой карты и видео.
 FROM debian:bookworm-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential pkg-config uuid-dev libopencore-amrwb-dev libvo-amrwbenc-dev
+    build-essential pkg-config uuid-dev libopencore-amrwb-dev libvo-amrwbenc-dev \
+    libspeex-dev libspeexdsp-dev
 COPY build/pjproject-2.17.tar.gz /tmp/pjproject.tar.gz
 RUN mkdir /tmp/pjproject && tar -xzf /tmp/pjproject.tar.gz \
     -C /tmp/pjproject --strip-components=1
 WORKDIR /tmp/pjproject
+# Связываем PJMEDIA и медиасервис с системной libspeexdsp.
 RUN ./configure --prefix=/opt/pjproject --disable-video --disable-sound --disable-ssl \
+    --with-external-speex \
     && make dep && make -j 6 && make install
 # Из официального архива ETSI собираем библиотеку. Объектные файлы
 # encoder.o и decoder.o исключаем: они содержат main консольных утилит.
@@ -48,14 +51,14 @@ COPY lab/rnnoise_service.cpp /tmp/lab/rnnoise_service.cpp
 COPY --from=deepfilter /opt/deepfilter/target/release/libdf.so /usr/local/lib/
 RUN PKG_CONFIG_PATH=/opt/pjproject/lib/pkgconfig:/opt/rnnoise/lib/pkgconfig sh -ec \
     'g++ -std=c++17 /tmp/wav_call.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/wav_call $(pkg-config --static --cflags --libs libpjproject) && \
-     g++ -O2 -std=c++17 /tmp/lab/rnnoise_service.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/rnnoise_service $(pkg-config --static --cflags --libs libpjproject rnnoise webrtc-audio-processing) -L/usr/local/lib -ldf'
+     g++ -O2 -std=c++17 /tmp/lab/rnnoise_service.cpp /tmp/lab/evs_pjmedia.cpp /tmp/evs_codec.o -o /tmp/rnnoise_service $(pkg-config --static --cflags --libs libpjproject rnnoise webrtc-audio-processing speexdsp) -L/usr/local/lib -ldf'
 
 # Финальный образ содержит приложения и службы стенда. Компилятор остаётся
 # на этапе сборки. Команда по умолчанию проверяет маршрут без RNNoise.
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     kamailio rtpengine-daemon python3 python3-numpy espeak-ng sox libstdc++6 libuuid1 \
-    libopencore-amrwb0 libvo-amrwbenc0 libwebrtc-audio-processing1 \
+    libopencore-amrwb0 libvo-amrwbenc0 libwebrtc-audio-processing1 libspeex1 libspeexdsp1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=applications /tmp/wav_call /usr/local/bin/wav_call
 COPY --from=applications /tmp/rnnoise_service /usr/local/bin/rnnoise_service

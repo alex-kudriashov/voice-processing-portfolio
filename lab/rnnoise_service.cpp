@@ -3,6 +3,7 @@
 // rtpengine пересылает RTP, а здесь обрабатывается уже декодированный PCM.
 #include <pjsua2.hpp>
 #include <rnnoise.h>
+#include <speex/speex_preprocess.h>
 #include <webrtc/modules/audio_processing/include/audio_processing.h>
 
 #include "codec.hpp"
@@ -37,7 +38,7 @@ constexpr unsigned pcmRate = 48000;
 constexpr unsigned blockSamples = 480;
 constexpr unsigned frameSamples = 2 * blockSamples;
 constexpr unsigned frameBytes = frameSamples * sizeof(std::int16_t);
-enum class Filter { bypass, rnnoise, webrtcNs, deepfilter };
+enum class Filter { bypass, rnnoise, webrtcNs, deepfilter, speexdsp };
 
 struct FrameTiming {
     std::size_t count;
@@ -68,6 +69,17 @@ public:
             if (!deepfilter_ || df_get_frame_length(deepfilter_.get()) != blockSamples)
                 throw std::runtime_error("Cannot initialize the DeepFilterNet3 10 ms filter");
         }
+        if (filter_ == Filter::speexdsp) {
+            speex_.reset(speex_preprocess_state_init(blockSamples, pcmRate));
+            int denoise = 1;
+            int agc = 0;
+            spx_int32_t attenuationDb = -15;
+            if (!speex_ ||
+                speex_preprocess_ctl(speex_.get(), SPEEX_PREPROCESS_SET_DENOISE, &denoise) != 0 ||
+                speex_preprocess_ctl(speex_.get(), SPEEX_PREPROCESS_SET_AGC, &agc) != 0 ||
+                speex_preprocess_ctl(speex_.get(), SPEEX_PREPROCESS_SET_NOISE_SUPPRESS, &attenuationDb) != 0)
+                throw std::runtime_error("Cannot initialize SpeexDSP noise suppression");
+        }
 
         pj::MediaFormatAudio format;
         format.init(PJMEDIA_FORMAT_PCM, pcmRate, 1, 20000, 16);
@@ -82,7 +94,14 @@ public:
 
         const auto started = std::chrono::steady_clock::now();
         std::memcpy(samples_.data(), frame.buf.data(), frameBytes);
-        if (filter_ != Filter::bypass) {
+        if (filter_ == Filter::speexdsp) {
+            for (unsigned offset = 0; offset < frameSamples; offset += blockSamples) {
+                // SpeexDSP меняет PCM на месте. Возвращаемый флаг VAD
+                // не используется для управления аудиопотоком.
+                speex_preprocess_run(speex_.get(), samples_.data() + offset);
+                speexBlocks.fetch_add(1, std::memory_order_relaxed);
+            }
+        } else if (filter_ != Filter::bypass) {
             // Фильтры принимают блоки по 10 мс. RNNoise использует шкалу
             // int16, а WebRTC и DeepFilterNet — диапазон [-1, 1].
             const float scale = filter_ == Filter::rnnoise ? 1.0f : 32768.0f;
@@ -164,6 +183,7 @@ public:
     std::atomic<unsigned> rnnoiseBlocks{0};
     std::atomic<unsigned> webrtcBlocks{0};
     std::atomic<unsigned> deepfilterBlocks{0};
+    std::atomic<unsigned> speexBlocks{0};
     std::atomic<unsigned> filterErrors{0};
 
 private:
@@ -171,6 +191,8 @@ private:
     std::unique_ptr<DenoiseState, decltype(&rnnoise_destroy)> rnnoise_{nullptr, rnnoise_destroy};
     std::unique_ptr<webrtc::AudioProcessing> webrtc_;
     std::unique_ptr<DFState, decltype(&df_free)> deepfilter_{nullptr, df_free};
+    std::unique_ptr<SpeexPreprocessState, decltype(&speex_preprocess_state_destroy)>
+        speex_{nullptr, speex_preprocess_state_destroy};
     const webrtc::StreamConfig webrtcFormat_{pcmRate, 1, false};
     std::array<std::int16_t, frameSamples> samples_{};
     // Буфер на первые пять минут измерений. Аудиопоток пишет каждый
@@ -347,6 +369,7 @@ int run(Filter filter) {
               << " rnnoise_blocks=" << speech.rnnoiseBlocks.load()
               << " webrtc_ns_blocks=" << speech.webrtcBlocks.load()
               << " deepfilter_blocks=" << speech.deepfilterBlocks.load()
+              << " speexdsp_blocks=" << speech.speexBlocks.load()
               << " filter_errors=" << errors
               << " timed_frames=" << timings.count
               << " processing_mean_us=" << timings.meanUs
@@ -368,8 +391,10 @@ int main(int argc, char** argv) {
         filter = Filter::webrtcNs;
     else if (mode == "deepfilter")
         filter = Filter::deepfilter;
+    else if (mode == "speexdsp")
+        filter = Filter::speexdsp;
     else {
-        std::cerr << "Usage: rnnoise_service bypass|rnnoise|webrtc-ns|deepfilter\n";
+        std::cerr << "Usage: rnnoise_service bypass|rnnoise|webrtc-ns|deepfilter|speexdsp\n";
         return 2;
     }
     try {
