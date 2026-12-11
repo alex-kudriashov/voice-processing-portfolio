@@ -23,6 +23,8 @@ flowchart LR
 
 ## Демонстрация
 
+[Прослушать все записи на GitHub Pages](https://alex-kudriashov.github.io/voice-processing-portfolio/) — синтетическая и живая речь с RNNoise и без него для трёх кодеков.
+
 Стенд запускается в одном Linux-контейнере. Сигнализация и RTP проходят через loopback. Захваты можно открыть в Wireshark и проследить, как оффер и ответ SDP связывают кодек с типом полезной нагрузки RTP на обоих участках.
 
 - [Озвучка Microsoft Pavel](examples/synthetic/speech-8k.wav) и [тот же фрагмент с тестовым шумом](examples/synthetic/input-noisy.wav)

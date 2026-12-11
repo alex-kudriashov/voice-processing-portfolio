@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Парные записи SIP-звонков через G.711, AMR-WB и EVS с RNNoise и без него.">
+  <title>Сравнение звонков с RNNoise</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #172633;
+      background: #f3f5f4;
+      --ink: #172633;
+      --muted: #465966;
+      --accent: #145858;
+      --line: #cdd9d7;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:focus-visible, audio:focus-visible { outline: 3px solid #bc6324; outline-offset: 4px; }
+    h1, h2, h3, p { margin: 0; }
+    .wrap { width: min(100% - 2rem, 76rem); margin-inline: auto; }
+
+    .hero {
+      background: #162f36;
+      color: #f5faf9;
+      padding: clamp(2rem, 5vw, 3.75rem) 0 clamp(2rem, 4vw, 3rem);
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.75rem);
+      line-height: 1.1;
+      letter-spacing: -.045em;
+      text-wrap: balance;
+    }
+
+    .hero p { margin-top: .9rem; color: #d3e6e1; max-width: 46rem; }
+    .hero a { color: #e3f5ef; }
+    .hero nav { display: flex; flex-wrap: wrap; gap: .55rem 1.5rem; margin-top: 1.4rem; }
+    .hero a:focus-visible { outline-color: #ffd09e; }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+      padding-block: 2rem 3rem;
+    }
+
+    .sample { display: grid; align-content: start; gap: .85rem; scroll-margin-top: 1rem; }
+    .sample h2 { font-size: clamp(1.3rem, 3vw, 1.75rem); line-height: 1.2; }
+    .sample header p { color: var(--muted); font-size: .95rem; margin-top: .25rem; }
+
+    .codec {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: .75rem;
+      padding: clamp(.85rem, 2vw, 1.25rem);
+    }
+
+    .codec h3 { font-size: 1.15rem; line-height: 1.2; margin-bottom: .75rem; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    .track {
+      display: grid;
+      gap: .4rem;
+      min-width: 0;
+      padding: .6rem .65rem;
+      border: 1px solid #e0e6e7;
+      border-radius: .55rem;
+      background: #f4f6f7;
+    }
+    .track.filtered { background: #eaf5ee; border-color: #d6e7dd; }
+    .track h4 { margin: 0; font-size: .875rem; font-weight: 650; color: var(--ink); }
+    audio { display: block; width: 100%; height: 2.5rem; }
+
+    @media (max-width: 64rem) {
+      main { grid-template-columns: 1fr; gap: 2rem; }
+    }
+    @media (max-width: 34rem) {
+      .pair { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <h1>Сравнение звонков с RNNoise</h1>
+      <p>Послушайте пары записей для G.711, AMR‑WB и EVS. Сравните фон перед первой фразой и звучание голоса при одинаковой громкости плеера.</p>
+      <nav aria-label="Разделы демонстрации">
+        <a href="#synthetic">Синтетическая речь</a>
+        <a href="#recorded">Живая речь</a>
+        <a href="https://github.com/alex-kudriashov/voice-processing-portfolio#сравнение-на-синтетической-и-живой-речи">Результаты измерений</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="sample" id="synthetic" aria-labelledby="synthetic-title">
+      <header>
+        <h2 id="synthetic-title">Синтетическая речь</h2>
+        <p>Русская озвучка Microsoft Pavel</p>
+      </header>
+      <article class="codec">
+        <h3>G.711 PCMU</h3>
+        <div class="pair">
+          <div class="track">
+            <h4>Без RNNoise</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, G.711, без RNNoise" src="examples/synthetic/g711/bypass/received.wav"></audio>
+          </div>
+          <div class="track filtered">
+            <h4>С RNNoise</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, G.711, с RNNoise" src="examples/synthetic/g711/rnnoise/received.wav"></audio>
+          </div>
+        </div>
+      </article>
+      <article class="codec">
+        <h3>AMR‑WB</h3>
+        <div class="pair">
+          <div class="track">
+            <h4>Без RNNoise</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, без RNNoise" src="examples/synthetic/amr-wb/bypass/received.wav"></audio>
+          </div>
+          <div class="track filtered">
+            <h4>С RNNoise</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, AMR-WB, с RNNoise" src="examples/synthetic/amr-wb/rnnoise/received.wav"></audio>
+          </div>
+        </div>
+      </article>
+      <article class="codec">
+        <h3>EVS</h3>
+        <div class="pair">
+          <div class="track">
+            <h4>Без RNNoise</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, EVS, без RNNoise" src="examples/synthetic/evs/bypass/received.wav"></audio>
+          </div>
+          <div class="track filtered">
+            <h4>С RNNoise</h4>
+            <audio controls preload="none" aria-label="Синтетическая речь, EVS, с RNNoise" src="examples/synthetic/evs/rnnoise/received.wav"></audio>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="sample" id="recorded" aria-labelledby="recorded-title">
+      <header>
+        <h2 id="recorded-title">Живая речь</h2>
+        <p>Запись автора проекта</p>
+      </header>
+      <article class="codec">
+        <h3>G.711 PCMU</h3>
+        <div class="pair">
+          <div class="track">
+            <h4>Без RNNoise</h4>
+            <audio controls preload="none" aria-label="Живая речь, G.711, без RNNoise" src="examples/recorded/g711/received-bypass.wav"></audio>
+          </div>
+          <div class="track filtered">
+            <h4>С RNNoise</h4>
+            <audio controls preload="none" aria-label="Живая речь, G.711, с RNNoise" src="examples/recorded/g711/received-rnnoise.wav"></audio>
+          </div>
+        </div>
+      </article>
+      <article class="codec">
+        <h3>AMR‑WB</h3>
+        <div class="pair">
+          <div class="track">
+            <h4>Без RNNoise</h4>
+            <audio controls preload="none" aria-label="Живая речь, AMR-WB, без RNNoise" src="examples/recorded/amr-wb/received-bypass.wav"></audio>
+          </div>
+          <div class="track filtered">
+            <h4>С RNNoise</h4>
+            <audio controls preload="none" aria-label="Живая речь, AMR-WB, с RNNoise" src="examples/recorded/amr-wb/received-rnnoise.wav"></audio>
+          </div>
+        </div>
+      </article>
+      <article class="codec">
+        <h3>EVS</h3>
+        <div class="pair">
+          <div class="track">
+            <h4>Без RNNoise</h4>
+            <audio controls preload="none" aria-label="Живая речь, EVS, без RNNoise" src="examples/recorded/evs/received-bypass.wav"></audio>
+          </div>
+          <div class="track filtered">
+            <h4>С RNNoise</h4>
+            <audio controls preload="none" aria-label="Живая речь, EVS, с RNNoise" src="examples/recorded/evs/received-rnnoise.wav"></audio>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const players = document.querySelectorAll('audio');
+    for (const player of players) {
+      player.addEventListener('play', () => {
+        for (const other of players) {
+          if (other !== player) other.pause();
+        }
+      });
+    }
+  </script>
+</body>
+</html>
