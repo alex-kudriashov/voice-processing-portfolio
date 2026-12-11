@@ -108,6 +108,8 @@ PESQ NB и DNSMOS OVRL у SpeexDSP выросли относительно bypas
 ## Документация и исходники
 
 - [Архитектура и потоки данных](docs/architecture.md)
+- [Как устроено шумоподавление](docs/filters/README.md)
+- Описания фильтров — [RNNoise](docs/filters/rnnoise/README.md) · [WebRTC NS](docs/filters/webrtc-ns/README.md) · [DeepFilterNet3](docs/filters/deepfilternet3/README.md) · [SpeexDSP](docs/filters/speexdsp/README.md)
 - [Руководство по сборке и запуску](docs/user-guide.md)
 - [Методика измерений и разбор захватов](docs/evaluation.md)
 - [Состав публичных материалов и сторонние компоненты](docs/publication.md)
