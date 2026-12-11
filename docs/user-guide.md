@@ -25,7 +25,7 @@ docker run --rm --network none --cap-drop ALL --cap-add NET_RAW `
 
 ## Сравнение с RNNoise и без него
 
-Для воспроизведения опубликованного сравнения укажите папку с исходной парой WAV:
+Для воспроизведения сравнения на озвучке Microsoft Pavel используйте готовую пару WAV из `examples/synthetic`. Она содержит эталон и зашумлённый вход, общий для всех трёх кодеков.
 
 ```powershell
 foreach ($codec in 'g711', 'amr-wb', 'evs') {
