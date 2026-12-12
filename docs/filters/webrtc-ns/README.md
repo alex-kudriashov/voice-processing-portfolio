@@ -24,6 +24,6 @@
 
 [G.711 bypass](../../../examples/recorded/g711/received-bypass.wav) · [G.711 с WebRTC NS](../../../examples/recorded/g711/received-webrtc-ns.wav) · [Отчёт качества](../../../examples/recorded/quality-metrics.json)
 
-**На собеседовании.** «WebRTC NS работает на PCM и оценивает шум по спектру и истории блоков. Вызов остаётся SIP/RTP, потому что WebRTC Audio Processing здесь используется как библиотека обработки звука».
+**Что запомнить.** WebRTC NS оценивает шум по спектру и истории блоков PCM. В стенде WebRTC Audio Processing отвечает за фильтрацию, а звонок по‑прежнему использует SIP и RTP.
 
 [К списку фильтров](../README.md)
